@@ -267,12 +267,14 @@ body.nav-collapsed .link_group_content {
   flex-shrink: 0;
 }
 .dapp-item-header-left .dapp-info .dapp { margin-left: 8px; min-width: 0; }
-.dapp-item-header-left .dapp-info .dapp .dapp-title { display: flex; align-items: center; }
+.dapp-item-header-left .dapp-info .dapp .dapp-title { display: flex; align-items: center; min-width: 0; gap: 4px; }
 .dapp-item-header-left .dapp-info .dapp .dapp-title .title {
+  flex: 0 1 auto;
   font-size: 16px;
   font-weight: 600;
   color: var(--heo-fontcolor);
-  max-width: 100px;
+  max-width: 100%;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -774,12 +776,12 @@ body.nav-collapsed .link_group_content {
   .site_info_group_desc { font-size: 13px; }
   .site_info_group .topbar { top: 8px; right: 12px; }
 
-  /* banner:全宽、单张/轮播都占满,高 124px(TP) */
+  /* banner:全宽竖排(左右两框在手机上前一后一) */
   #banner-slot { padding: 0 16px; }
-  .banner-wrap { gap: 8px; }
-  .banner-box { border-radius: 12px; }
-  .banner-box img { height: 124px; border-radius: 12px; }
-  .banner-box:only-child img { height: 124px; }
+  .banner-wrap { flex-direction: column; gap: 10px; }
+  .banner-box { flex: none; width: 100%; border-radius: 12px; }
+  .banner-box img { width: 100%; height: auto; border-radius: 12px; }
+  .banner-box:only-child img { height: auto; }
 
   /* 搜索框:保持全宽可用(缩小) */
   .search-row { padding: 0 16px; }
@@ -792,21 +794,19 @@ body.nav-collapsed .link_group_content {
   .link_group_desc { font-size: 12px; }
   .link_group_title_content { margin-bottom: 12px; }
 
-  /* 卡片:横向滑动(TP dapp-x-item 式),无边框条状,以 logo 高度为准 */
+  /* 卡片:整宽竖排列表(对标 TP dapp-x-item),无边框,一屏多行 */
   .link_group_content {
     display: flex;
+    flex-direction: column;
     flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    gap: 12px;
-    padding-bottom: 4px;
+    overflow: visible;
+    gap: 18px;
+    padding-bottom: 0;
   }
-  .link_group_content::-webkit-scrollbar { display: none; }
   /* 条状卡片:无边框、无背景填充、logo 45px 高度为准 */
   .link_group_content .dapp-item {
-    flex: 0 0 calc(100vw - 32px);
-    width: calc(100vw - 32px);
+    flex: none;
+    width: 100%;
     min-width: 0;
     padding: 0;
     background: transparent;
