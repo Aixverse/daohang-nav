@@ -107,6 +107,34 @@
   var dappById = {};
   (D.dapps || []).forEach(function (d) { dappById[String(d.id)] = d; });
 
+  // 重建全部索引(换了一份数据后必须调用)
+  function reindex() {
+    chainMap = {};
+    (D.blockchains || []).forEach(function (b) { chainMap[String(b.id)] = b; });
+    sectionById = {};
+    (D.sections || []).forEach(function (s) { sectionById[String(s.id)] = s; });
+    dappById = {};
+    (D.dapps || []).forEach(function (d) { dappById[String(d.id)] = d; });
+  }
+
+  // 用一份覆盖层刷新数据 + 重绘(后台改完后调用)
+  function applyOverrides(ov) {
+    D = mergeData(BASE, ov);
+    reindex();
+    if (typeof renderSideNav === 'function') renderSideNav();
+    if (typeof renderFiltered === 'function') renderFiltered();
+    if (typeof renderFooterCredit === 'function') renderFooterCredit();
+  }
+
+  // 优先向本地后台服务要改动;连不上再用 localStorage(直接双击 html 打开时)
+  function fetchOverrides(cb) {
+    if (typeof fetch !== 'function') { cb(null); return; }
+    fetch('/api/overrides', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { cb(d && d.ok ? (d.overrides || null) : null); })
+      .catch(function () { cb(null); });
+  }
+
   // ---------- 数据结构辅助 ----------
   function chainObjects(dapp) {
     // dapp.chains 是 id 数组 → 转成完整对象
@@ -989,9 +1017,17 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
+    document.addEventListener('DOMContentLoaded', bootstrap);
   } else {
-    init();
+    bootstrap();
+  }
+
+  // 先取服务端改动再初始化,避免先闪一下旧数据
+  function bootstrap() {
+    fetchOverrides(function (ov) {
+      if (ov) applyOverrides(ov);
+      init();
+    });
   }
 })();
 

@@ -24,11 +24,54 @@
   (BASE.blockchains || []).forEach(function (b) { chainMap[String(b.id)] = b; });
 
   // ---------- 数据层(与前端一致) ----------
-  function loadOverrides() {
+  // 本地服务版：改动写到硬盘上的 数据/overrides.json，不再只存浏览器。
+  // 没有服务（直接双击 html 打开）时，自动退回 localStorage，保证还能用。
+  var REMOTE_OK = false;
+  var memOverrides = null;
+  var saveTimer = null;
+
+  function localStorageOverrides() {
     try { return JSON.parse(localStorage.getItem(OVERRIDE_KEY)) || {}; } catch (e) { return {}; }
   }
+  function loadOverrides() {
+    if (memOverrides) return JSON.parse(JSON.stringify(memOverrides));
+    return localStorageOverrides();
+  }
   function saveOverrides(ov) {
+    memOverrides = JSON.parse(JSON.stringify(ov));
     try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify(ov)); } catch (e) { }
+    if (!REMOTE_OK) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      fetch('/api/overrides', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(memOverrides),
+      }).then(function (r) { return r.json(); })
+        .then(function () { setSaveState('已保存到硬盘'); })
+        .catch(function () { setSaveState('保存失败，检查后台服务'); });
+    }, 200);
+    setSaveState('保存中…');
+  }
+  function setSaveState(txt) {
+    var el = $('#save-state');
+    if (!el) return;
+    el.textContent = txt;
+    el.className = 'save-state' + (txt.indexOf('失败') >= 0 ? ' err' : '');
+  }
+  // 启动时从服务拉取已存的改动
+  function fetchOverrides() {
+    return fetch('/api/overrides', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok) {
+          REMOTE_OK = true;
+          memOverrides = d.overrides || {};
+          return true;
+        }
+        return false;
+      })
+      .catch(function () { return false; });
   }
   // 合并基线+覆盖 → 完整数据(供后台展示/导出)
   function mergedData() {
@@ -516,13 +559,53 @@
     toast('已导出 JSON');
   }
   function publish() {
-    exportDataJs();
-    // 弹出发布成功提示
-    openPublishModal();
+    if (!REMOTE_OK) {
+      toast('没连上后台服务，只能导出文件');
+      exportDataJs();
+      openPublishModal('offline');
+      return;
+    }
+    var btn = $('#btn-publish');
+    if (btn) { btn.disabled = true; btn.textContent = '发布中…'; }
+    fetch('/api/publish', { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (btn) { btn.disabled = false; btn.textContent = '🚀 一键发布'; }
+        if (d && d.ok) {
+          openPublishModal('ok', d);
+        } else {
+          openPublishModal('fail', d);
+        }
+      })
+      .catch(function (e) {
+        if (btn) { btn.disabled = false; btn.textContent = '🚀 一键发布'; }
+        openPublishModal('fail', { msg: String(e) });
+      });
   }
-  function openPublishModal() {
-    var m = $('.publish-modal');
+  function openPublishModal(kind, d) {
+    var m = $('#publish-modal');
     if (!m) return;
+    var title = m.querySelector('.tp-modal-header h3');
+    var body = m.querySelector('.tp-modal-body');
+    if (kind === 'ok') {
+      if (title) title.textContent = '✅ 已发布';
+      if (body) body.innerHTML =
+        '<p style="margin:0 0 10px">改动已写入 <code>data/data.js</code>'
+        + (d && d.commit ? '，并提交到本地仓库（<code>' + esc(d.commit) + '</code>）' : '')
+        + '。</p>'
+        + '<p style="margin:0;color:var(--admin-sub)">' + esc((d && d.msg) || '')
+        + ' 刷新前台即可看到最新内容。以后接入线上时，提交即可触发自动部署。</p>';
+    } else if (kind === 'fail') {
+      if (title) title.textContent = '⚠️ 发布没成功';
+      if (body) body.innerHTML =
+        '<p style="margin:0 0 10px">文件没有写成功，改动还安全地留在后台。</p>'
+        + '<p style="margin:0;color:var(--admin-sub)">原因：' + esc((d && d.error) || (d && d.msg) || '未知') + '</p>';
+    } else {
+      if (title) title.textContent = '已导出文件';
+      if (body) body.innerHTML =
+        '<p style="margin:0">当前没有连上本地后台服务，已改为下载 <code>data.js</code>。</p>'
+        + '<p style="margin:8px 0 0;color:var(--admin-sub)">双击「启动后台.command」后重试，就能真正发布。</p>';
+    }
     m.style.display = 'flex';
   }
   function closePublishModal() {
@@ -530,8 +613,16 @@
     if (m) m.style.display = 'none';
   }
   function resetAll() {
-    if (!confirm('确认清空所有改动?将恢复到抓取快照的初始状态,此操作不可撤销!')) return;
-    localStorage.removeItem(OVERRIDE_KEY);
+    if (!confirm('确认清空所有改动?将恢复到 data.js 里的初始状态,此操作不可撤销!')) return;
+    try { localStorage.removeItem(OVERRIDE_KEY); } catch (e) {}
+    memOverrides = {};
+    if (REMOTE_OK) {
+      fetch('/api/overrides', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      }).catch(function () {});
+    }
     refresh(); rebuildIndex(); rebuildSectionIndex();
     renderDashboard(); renderSections(); renderDapps(); renderBanners(); renderSectionFilter();
     resetForm();
@@ -592,11 +683,30 @@
   }
   function readImageFile(file, urlInput) {
     if (!/^image\//.test(file.type)) { toast('请拖入图片文件'); return; }
+    // 有本地服务就传到硬盘（站点/assets/upload/），没有就退回内嵌 dataURL
+    if (REMOTE_OK) {
+      toast('上传中…');
+      fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'X-Filename': encodeURIComponent(file.name || 'image.png'), 'Content-Type': 'application/octet-stream' },
+        body: file,
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d && d.ok && d.url) {
+            urlInput.value = d.url;
+            toast('图片已存到本地：' + d.url);
+          } else {
+            toast('上传失败：' + ((d && d.error) || '未知'));
+          }
+        })
+        .catch(function (e) { toast('上传失败：' + String(e)); });
+      return;
+    }
     var reader = new FileReader();
     reader.onload = function () {
-      var url = reader.result;
-      if (urlInput.tagName === 'INPUT' || urlInput.tagName === 'TEXTAREA') urlInput.value = url;
-      toast('图片已载入(转为内嵌 dataURL)');
+      urlInput.value = reader.result;
+      toast('图片已载入(内嵌 dataURL,未连上后台服务)');
     };
     reader.readAsDataURL(file);
   }
@@ -720,8 +830,7 @@
   }
 
   // ---------- 初始化 ----------
-  function init() {
-    initTheme();
+  function renderAll() {
     refresh(); rebuildIndex(); rebuildSectionIndex();
     renderDashboard();
     renderSections();
@@ -730,8 +839,18 @@
     renderBanners();
     renderFooterForm();
     resetForm();
+  }
+
+  function init() {
+    initTheme();
     bind();
     switchView('dashboard');
+    // 先从后台服务拉取已保存的改动，再渲染，避免闪一下旧数据
+    fetchOverrides().then(function (ok) {
+      renderAll();
+      if (ok) setSaveState('已连上本地后台');
+      else setSaveState('未连上后台服务（改动只存在浏览器）');
+    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

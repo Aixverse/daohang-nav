@@ -1,0 +1,295 @@
+/**
+ * Web3 导航站 · 本地后台服务（零依赖 Node.js）
+ *
+ * 启动：node server.js     然后浏览器打开 http://127.0.0.1:8900/
+ *      后台：http://127.0.0.1:8900/admin/
+ *
+ * 设计原则（照搬博客后台那套）：
+ *   1. 改动直接落到硬盘上的真实文件，不存浏览器
+ *   2. 写文件前自动备份，删东西进回收站
+ *   3. 图片上传存本地磁盘，不再转 base64 塞进 data.js
+ *   4. 「发布」= 把改动合并进 data/data.js + 自动 git 提交，可回退
+ */
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { execFile } = require('child_process');
+const crypto = require('crypto');
+
+const PORT = Number(process.env.PORT) || 8900;
+const ROOT = __dirname;                    // 我的导航站/
+const SITE = path.join(ROOT, '站点');       // 静态站点根目录
+const DATA_DIR = path.join(ROOT, '数据');   // 服务端状态（不在站点里，不会被部署出去）
+const BACKUP_DIR = path.join(ROOT, '数据备份');
+const TRASH_DIR = path.join(ROOT, '回收站');
+const UPLOAD_DIR = path.join(SITE, 'assets', 'upload');
+const OVERRIDES_FILE = path.join(DATA_DIR, 'overrides.json');
+const DATA_JS = path.join(SITE, 'data', 'data.js');
+const NAV_JSON = path.join(SITE, 'data', 'nav_data.json');
+const MAX_BODY = 40 * 1024 * 1024; // 40MB，够传大图
+
+// ==================== 小工具 ====================
+function ensureDir(d) { fs.mkdirSync(d, { recursive: true }); }
+[BACKUP_DIR, TRASH_DIR, DATA_DIR, UPLOAD_DIR].forEach(ensureDir);
+
+function stamp() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+function json(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'Access-Control-Allow-Origin': '*',
+  });
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) { reject(new Error('请求体过大')); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+// 备份一个文件（带时间戳，最多保留最近 60 份）
+function backupFile(file, tag) {
+  if (!fs.existsSync(file)) return null;
+  const base = path.basename(file);
+  const dest = path.join(BACKUP_DIR, `${stamp()}_${tag || ''}${base}`);
+  try {
+    fs.copyFileSync(file, dest);
+    const list = fs.readdirSync(BACKUP_DIR)
+      .filter((f) => f.endsWith(`_${tag || ''}${base}`))
+      .sort();
+    while (list.length > 60) {
+      const old = list.shift();
+      try { fs.unlinkSync(path.join(BACKUP_DIR, old)); } catch (e) {}
+    }
+    return dest;
+  } catch (e) {
+    return null;
+  }
+}
+
+// ==================== 读取基线数据 ====================
+// data/data.js 是 `window.NAV_DATA = {...};`，在 Node 里用 evil 的等价物安全取出
+function loadBaseData() {
+  const src = fs.readFileSync(DATA_JS, 'utf8');
+  const i = src.indexOf('{');
+  const j = src.lastIndexOf('}');
+  if (i < 0 || j < 0) throw new Error('data.js 格式异常，找不到 JSON 主体');
+  return JSON.parse(src.slice(i, j + 1));
+}
+
+function loadOverrides() {
+  try {
+    return JSON.parse(fs.readFileSync(OVERRIDES_FILE, 'utf8')) || {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveOverrides(ov) {
+  backupFile(OVERRIDES_FILE, '改动前_');
+  fs.writeFileSync(OVERRIDES_FILE, JSON.stringify(ov, null, 2), 'utf8');
+}
+
+// 合并规则必须和 admin.js / app.js 的 mergedData 完全一致
+function mergeData(base, ov) {
+  const out = JSON.parse(JSON.stringify(base));
+  if (!ov) return out;
+  if (Array.isArray(ov.sections)) out.sections = JSON.parse(JSON.stringify(ov.sections));
+  if (ov.dapps) {
+    const dm = {};
+    (out.dapps || []).forEach((d) => { dm[d.id] = d; });
+    Object.keys(ov.dapps).forEach((id) => {
+      const p = ov.dapps[id];
+      if (p === null) delete dm[id];
+      else if (dm[id]) Object.assign(dm[id], p);
+      else dm[id] = p;
+    });
+    out.dapps = Object.keys(dm).map((k) => dm[k]);
+  }
+  if (Array.isArray(ov.banners)) out.banners = ov.banners;
+  if (Array.isArray(ov.news)) out.news = ov.news;
+  if (ov.info) out.info = ov.info;
+  return out;
+}
+
+// ==================== 发布 ====================
+function publish() {
+  const base = loadBaseData();
+  const ov = loadOverrides();
+  const merged = mergeData(base, ov);
+
+  backupFile(DATA_JS, '发布前_');
+  backupFile(NAV_JSON, '发布前_');
+
+  const outJs = '/* 统一可编辑数据(后台发布生成) */\nwindow.NAV_DATA = '
+    + JSON.stringify(merged) + ';\n';
+  fs.writeFileSync(DATA_JS, outJs, 'utf8');
+  fs.writeFileSync(NAV_JSON, JSON.stringify(merged, null, 2), 'utf8');
+
+  return new Promise((resolve) => {
+    const commitMsg = `发布：${merged.dapps.length} 个网址 / ${merged.sections.length} 个板块 (${stamp()})`;
+    execFile('git', ['add', '-A'], { cwd: ROOT }, (e1) => {
+      if (e1) return resolve({ ok: true, git: false, msg: '已写入文件，但 git 提交失败：' + e1.message });
+      execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout) => {
+        if (e2) {
+          const noChange = /nothing to commit|没有要提交/.test(String(e2.stdout || '') + String(e2.stderr || ''));
+          return resolve({ ok: true, git: !noChange, msg: noChange ? '数据无变化，未产生新提交' : '已写入，但 git 提交失败' });
+        }
+        execFile('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }, (e3, hash) => {
+          resolve({ ok: true, git: true, commit: String(hash || '').trim(), msg: '已发布并提交' });
+        });
+      });
+    });
+  });
+}
+
+// ==================== 静态文件 ====================
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf',
+  '.md': 'text/markdown; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function serveStatic(req, res, urlPath) {
+  let rel = decodeURIComponent(urlPath.split('?')[0]);
+  if (rel === '/' || rel === '') rel = '/index.html';
+  if (rel.endsWith('/')) rel += 'index.html';
+  const full = path.join(SITE, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
+  if (!full.startsWith(SITE)) { res.writeHead(403); res.end('forbidden'); return; }
+  fs.stat(full, (err, st) => {
+    if (err || !st.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<h1>404</h1><p>找不到 ' + rel + '</p>');
+      return;
+    }
+    const ext = path.extname(full).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Length': st.size,
+      'Cache-Control': 'no-cache',
+    });
+    fs.createReadStream(full).pipe(res);
+  });
+}
+
+// ==================== 上传 ====================
+function saveUpload(buf, originalName) {
+  const ext = (path.extname(originalName || '') || '.png').toLowerCase();
+  const allow = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'];
+  const safeExt = allow.includes(ext) ? ext : '.png';
+  const d = new Date();
+  const sub = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+  const dir = path.join(UPLOAD_DIR, sub);
+  ensureDir(dir);
+  const name = crypto.createHash('md5').update(buf).digest('hex').slice(0, 12) + safeExt;
+  const full = path.join(dir, name);
+  if (!fs.existsSync(full)) fs.writeFileSync(full, buf);
+  return `/assets/upload/${sub}/${name}`;
+}
+
+// ==================== 路由 ====================
+const server = http.createServer(async (req, res) => {
+  const u = new URL(req.url, `http://127.0.0.1:${PORT}`);
+  const p = u.pathname;
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type,X-Filename',
+    });
+    return res.end();
+  }
+
+  try {
+    // 后台读取当前改动
+    if (p === '/api/overrides' && req.method === 'GET') {
+      return json(res, 200, { ok: true, overrides: loadOverrides() });
+    }
+
+    // 后台保存改动（每次保存前自动备份）
+    if (p === '/api/overrides' && req.method === 'POST') {
+      const body = await readBody(req);
+      const ov = JSON.parse(body.toString('utf8') || '{}');
+      saveOverrides(ov);
+      return json(res, 200, { ok: true, savedAt: new Date().toISOString() });
+    }
+
+    // 上传图片到本地磁盘
+    if (p === '/api/upload' && req.method === 'POST') {
+      const body = await readBody(req);
+      if (!body.length) return json(res, 400, { ok: false, error: '空文件' });
+      const url = saveUpload(body, req.headers['x-filename'] || '');
+      return json(res, 200, { ok: true, url });
+    }
+
+    // 真正发布：合并 → 写 data.js → git 提交
+    if (p === '/api/publish' && req.method === 'POST') {
+      const r = await publish();
+      return json(res, 200, r);
+    }
+
+    // 状态
+    if (p === '/api/status' && req.method === 'GET') {
+      const ov = loadOverrides();
+      let base = null;
+      try { base = loadBaseData(); } catch (e) {}
+      return json(res, 200, {
+        ok: true,
+        overridesFile: fs.existsSync(OVERRIDES_FILE),
+        editedDapps: ov.dapps ? Object.keys(ov.dapps).length : 0,
+        baseDapps: base ? (base.dapps || []).length : 0,
+        baseSections: base ? (base.sections || []).length : 0,
+        lastPublish: fs.existsSync(DATA_JS) ? fs.statSync(DATA_JS).mtime.toISOString() : null,
+      });
+    }
+
+    if (p.startsWith('/api/')) return json(res, 404, { ok: false, error: '未知接口 ' + p });
+
+    return serveStatic(req, res, p);
+  } catch (err) {
+    return json(res, 500, { ok: false, error: String(err && err.message || err) });
+  }
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log('');
+  console.log('  ==========================================');
+  console.log('     Web3 导航站 · 本地后台已启动');
+  console.log('  ==========================================');
+  console.log('');
+  console.log('    前台：http://127.0.0.1:' + PORT + '/');
+  console.log('    后台：http://127.0.0.1:' + PORT + '/admin/');
+  console.log('');
+  console.log('    改动会直接写进硬盘上的文件，关掉这个窗口只是停止服务。');
+  console.log('    按 Ctrl + C 停止。');
+  console.log('');
+  // 自动打开浏览器（可用 NO_OPEN=1 关掉，方便脚本里跑）
+  if (!process.env.NO_OPEN) {
+    const { exec } = require('child_process');
+    exec(`open "http://127.0.0.1:${PORT}/admin/"`, () => {});
+  }
+});
