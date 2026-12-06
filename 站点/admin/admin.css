@@ -159,6 +159,8 @@ body {
 .data-table tbody tr:hover { background: var(--admin-hover); }
 .data-table td .t-logo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
 .data-table .t-idx { color: var(--admin-sub); font-size: 12px; width: 44px; text-align: center; white-space: nowrap; }
+/* 窄列别把「跟随板块」「左框」压成竖排单字 */
+.data-table td .badge { white-space: nowrap; }
 
 /* 拖拽上传图片 */
 .img-drop.drop-active { outline: 2px dashed var(--admin-primary); outline-offset: 2px; background: var(--admin-hover); }

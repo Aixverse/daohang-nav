@@ -42,15 +42,16 @@
 const fs = require('fs');
 const path = require('path');
 
-const ROOT = __dirname;
-const DATA = path.join(ROOT, 'data');
+const ROOT = __dirname;                                  // 构建/
+const SITE = path.join(ROOT, '..', '站点');               // 站点源码
+const DATA = path.join(SITE, 'data');                    // 输出到 站点/data
 
-// 读取抓取快照
-const tpRawPath = path.join(DATA, 'tp_slim.json');
+// 读取抓取快照（放在构建目录里，不进上线包）
+const tpRawPath = path.join(ROOT, 'tp_slim.json');
 const tp = JSON.parse(fs.readFileSync(tpRawPath, 'utf8'));
 
 // 读取 AI 工具源(文本,去掉 window.AI_TOOLS 包装)
-const aiSrc = fs.readFileSync(path.join(DATA, 'ai_tools.js'), 'utf8');
+const aiSrc = fs.readFileSync(path.join(ROOT, 'ai_tools.js'), 'utf8');
 const aiMatch = aiSrc.match(/AI_TOOLS\s*=\s*(\[[\s\S]*?\])\s*;/);
 let aiTools = [];
 if (aiMatch) {

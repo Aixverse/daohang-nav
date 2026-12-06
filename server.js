@@ -25,7 +25,8 @@ const TRASH_DIR = path.join(ROOT, '回收站');
 const UPLOAD_DIR = path.join(SITE, 'assets', 'upload');
 const OVERRIDES_FILE = path.join(DATA_DIR, 'overrides.json');
 const DATA_JS = path.join(SITE, 'data', 'data.js');
-const NAV_JSON = path.join(SITE, 'data', 'nav_data.json');
+// nav_data.json 只是数据备份，不参与前台渲染，也不该被部署出去 → 放在 数据/
+const NAV_JSON = path.join(DATA_DIR, 'nav_data.json');
 const MAX_BODY = 40 * 1024 * 1024; // 40MB，够传大图
 
 // ==================== 小工具 ====================
@@ -135,6 +136,7 @@ function publish() {
   const ov = loadOverrides();
   const merged = mergeData(base, ov);
 
+  ensureDir(DATA_DIR);
   backupFile(DATA_JS, '发布前_');
   backupFile(NAV_JSON, '发布前_');
 
