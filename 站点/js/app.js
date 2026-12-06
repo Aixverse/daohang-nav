@@ -1,0 +1,1018 @@
+/* ==========================================================================
+   Web3 导航 · 前端(纯静态版)
+   数据源:window.NAV_DATA(data/data.js,统一可编辑模型)
+   编辑覆盖:localStorage『nav_overrides』(后台改动,前端读取时合并)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  // ---------- 小工具 ----------
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(msg) {
+    var t = $('#tp-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'tp-toast';
+      t.className = 'tp-toast';
+      document.body.appendChild(t);
+    }
+    t.innerHTML = '<i class="ri-checkbox-circle-fill"></i><span>' + esc(msg) + '</span>';
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  }
+
+  // ---------- 深色模式 ----------
+  var THEME_KEY = 'web3nav_theme';
+  function applyTheme(dark) {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var btn = $('#theme-toggle');
+    if (btn) btn.innerHTML = dark ? '<i class="ri-sun-line"></i>' : '<i class="ri-moon-line"></i>';
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
+  }
+  function initTheme() {
+    var saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+    var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    applyTheme(dark);
+  }
+  function toggleTheme() {
+    applyTheme(document.documentElement.getAttribute('data-theme') !== 'dark');
+  }
+
+  // ---------- 收藏(localStorage,像浏览器标签) ----------
+  var COLLECT_KEY = 'web3nav_collect';
+  var collect = loadCollect();
+  function loadCollect() { try { return JSON.parse(localStorage.getItem(COLLECT_KEY)) || []; } catch (e) { return []; } }
+  function saveCollect() { try { localStorage.setItem(COLLECT_KEY, JSON.stringify(collect)); } catch (e) {} }
+  function isCollected(id) { return collect.some(function (c) { return String(c.id) === String(id); }); }
+  function toggleCollect(dapp) {
+    var i = collect.findIndex(function (c) { return String(c.id) === String(dapp.id); });
+    if (i >= 0) { collect.splice(i, 1); toast('已取消收藏'); }
+    else { collect.push(dapp); toast('已加入收藏'); }
+    saveCollect();
+  }
+
+  // ---------- 数据层:基线 + localStorage 覆盖合并 ----------
+  var BASE = window.NAV_DATA;
+  var OVERRIDE_KEY = 'nav_overrides';
+  var D; // 合并后的全局数据(引用,不要改 BASE)
+
+  function loadOverrides() {
+    try { return JSON.parse(localStorage.getItem(OVERRIDE_KEY)) || null; } catch (e) { return null; }
+  }
+  // 合并覆盖:overrides 是 { dapps: {id: patch}, sections: [...完整的], banners: [...], news: [...], info: {...} }
+  function mergeData(base, ov) {
+    if (!ov) return base;
+    var out = JSON.parse(JSON.stringify(base));
+    // sections 整体覆盖(后台维护完整数组)
+    if (Array.isArray(ov.sections)) out.sections = JSON.parse(JSON.stringify(ov.sections));
+    // dapps 按 id patch
+    if (ov.dapps) {
+      var dm = {};
+      out.dapps.forEach(function (d) { dm[d.id] = d; });
+      Object.keys(ov.dapps).forEach(function (id) {
+        var patch = ov.dapps[id];
+        if (patch === null) { delete dm[id]; }
+        else if (dm[id]) { Object.assign(dm[id], patch); }
+        else { dm[id] = patch; }
+      });
+      out.dapps = Object.keys(dm).map(function (k) { return dm[k]; });
+    }
+    // banners / news / info 整体覆盖
+    if (Array.isArray(ov.banners)) out.banners = ov.banners;
+    if (Array.isArray(ov.news)) out.news = ov.news;
+    if (ov.info) out.info = ov.info;
+    // 新增的纯自定义 dapp(id 前缀 'custom-')放到 dapps 里(ov.dapps 已含,上面已合并)
+    return out;
+  }
+
+  D = mergeData(BASE, loadOverrides());
+
+  // 归一化:chains 可能是 id 数组,统一成 id 数组(前端展示时查 chainMap)
+  var chainMap = {};
+  (D.blockchains || []).forEach(function (b) { chainMap[String(b.id)] = b; });
+
+  // 板块索引(字符串键,统一 id 类型)
+  var sectionById = {};
+  (D.sections || []).forEach(function (s) { sectionById[String(s.id)] = s; });
+
+  // dapp 索引(字符串键,统一 id 类型)
+  var dappById = {};
+  (D.dapps || []).forEach(function (d) { dappById[String(d.id)] = d; });
+
+  // ---------- 数据结构辅助 ----------
+  function chainObjects(dapp) {
+    // dapp.chains 是 id 数组 → 转成完整对象
+    return (dapp.chains || []).map(function (cid) {
+      return chainMap[String(cid)] || { id: cid, name: String(cid), icon: '', symbol: '' };
+    });
+  }
+  function sectionTitle(dapp) {
+    return (dapp.sections || []).map(function (sid) {
+      var s = sectionById[String(sid)];
+      return s ? s.title : '';
+    }).filter(Boolean);
+  }
+  // 风险解析:网址级 > 板块级;inherit=跟随板块
+  function riskFor(dapp) {
+    if (dapp.risk === 'on') return true;
+    if (dapp.risk === 'off') return false;
+    // inherit:看归属板块(取第一个)
+    var sids = dapp.sections || [];
+    for (var i = 0; i < sids.length; i++) {
+      var s = sectionById[String(sids[i])];
+      if (s && s.risk === 'on') return true;
+    }
+    return false;
+  }
+
+  // 单值容错
+  function arr(v) { return Array.isArray(v) ? v : []; }
+
+  // 首页分组渲染用的图标(保留 home_sections 展示)
+  function iconFor(t) {
+    t = t || '';
+    if (t.indexOf('AI') >= 0) return 'ri-robot-2-fill';
+    if (t.indexOf('收益') >= 0) return 'ri-money-cny-circle-fill';
+    if (t.indexOf('Meme') >= 0) return 'ri-fire-fill';
+    if (t.indexOf('Solana') >= 0) return 'ri-sun-fill';
+    if (t.indexOf('BNB') >= 0) return 'ri-rocket-2-fill';
+    if (t.indexOf('工具') >= 0) return 'ri-tools-fill';
+    if (t.indexOf('安全') >= 0) return 'ri-shield-check-fill';
+    if (t.indexOf('资讯') >= 0) return 'ri-newspaper-fill';
+    return 'ri-fire-fill';
+  }
+
+  // ---------- 角标 ----------
+  function tagLabel(tag) {
+    if (!tag) return '';
+    if (typeof tag === 'string') {
+      var t = tag.trim();
+      if (!t) return '';
+      if (t.charAt(0) === '{') {
+        try { var o = JSON.parse(t); return o && o.title ? o.title : t; } catch (e) { return t; }
+      }
+      return t;
+    }
+    return tag.title || tag.text || '';
+  }
+  function tagBadge(dapp) {
+    var tag = dapp.tag;
+    // tags 数组(统一模型)或旧 tag 字符串
+    var tags = arr(dapp.tags);
+    if (!tags.length && tag) tags = [tag];
+    if (!tags.length) return '';
+    var label = tagLabel(tags[0]);
+    if (!label) return '';
+    var cls = 'other';
+    if (/热门/.test(label)) cls = 'hot';
+    else if (/新品/.test(label)) cls = 'new';
+    else if (/推荐/.test(label)) cls = 'rec';
+    return '<span class="tag-info ' + cls + '">' + esc(label) + '</span>';
+  }
+
+  // ---------- 网络 logo(最多4个 + N 悬浮) ----------
+  function chainBadges(dapp) {
+    var chains = chainObjects(dapp);
+    if (!chains.length) return '';
+    var MAX = 4;
+    var shown = chains.slice(0, MAX);
+    var rest = chains.slice(MAX);
+    var icons = shown.map(function (c) {
+      return '<img class="icon-1" src="' + esc(c.icon) + '" alt="' + esc(c.name) + '" title="' + esc(c.name) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"/>';
+    }).join('');
+    var more = '';
+    if (rest.length) {
+      more =
+        '<span class="all-network">' +
+          '<span>+' + rest.length + '</span>' +
+          '<span class="all-networks-wrap"><span class="all-networks-list">' + shown.concat(rest).map(function (c) {
+            return '<img class="icon-2" src="' + esc(c.icon) + '" alt="' + esc(c.name) + '" title="' + esc(c.name) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"/>';
+          }).join('') + '</span></span>' +
+        '</span>';
+    }
+    return '<div class="dapp-networks-content"><div class="dapp-networks event">' + icons + more + '</div></div>';
+  }
+
+  // 分类标签(卡片下方浅灰小标签)
+  function categoryTags(dapp) {
+    var titles = sectionTitle(dapp);
+    if (!titles.length) return '';
+    return '<div class="dapp-labels">' + titles.slice(0, 5).map(function (l) {
+      return '<span class="label">' + esc(l) + '</span>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- 渲染卡片 ----------
+  function renderCard(dapp, isSection) {
+    var key = dapp.id != null ? dapp.id : dapp.title;
+    var starCls = isCollected(key) ? 'collect-star active' : 'collect-star';
+    var star = isSection
+      ? '<span class="collect ' + starCls + '" data-collect="' + esc(key) + '" title="收藏"><i class="' + (isCollected(key) ? 'ri-star-fill' : 'ri-star-line') + '"></i></span>'
+      : '';
+    var desc = esc(dapp.desc || '');
+    return (
+      '<div class="dapp-item" data-dapp="' + esc(key) + '">' +
+        '<div class="dapp-item-border"></div>' +
+        '<div class="dapp-item-header">' +
+          '<div class="dapp-item-header-left">' +
+            '<div class="dapp-info">' +
+              '<img class="dapp-logo" src="' + esc(dapp.icon || '') + '" alt="' + esc(dapp.title) + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'"/>' +
+              '<div class="dapp">' +
+                '<div class="dapp-title"><span class="title">' + esc(dapp.title) + '</span>' + tagBadge(dapp) + '</div>' +
+                '<span class="dapp-desc-mob">' + desc + '</span>' +
+                chainBadges(dapp) +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          star +
+        '</div>' +
+        '<div class="dapp-item-desc">' + desc + '</div>' +
+        categoryTags(dapp) +
+      '</div>'
+    );
+  }
+
+  function renderGroup(titleHtml, icon, desc, dapps, extraRight) {
+    if (!dapps.length) return '';
+    var cards = dapps.map(function (d) { return renderCard(d, true); }).join('');
+    return (
+      '<div class="link_group">' +
+        '<div class="link_group_title_content">' +
+          '<div class="link_group_title_left">' +
+            '<i class="' + esc(icon || 'ri-archive-stack-fill') + '"></i>' +
+            '<h2 class="link_group_title">' + esc(titleHtml) + '</h2>' +
+            (desc ? '<span class="link_group_desc">' + esc(desc) + '</span>' : '') +
+          '</div>' +
+          (extraRight ? '<div class="link_group_title_right">' + extraRight + '</div>' : '') +
+        '</div>' +
+        '<div class="link_group_content">' + cards + '</div>' +
+      '</div>'
+    );
+  }
+
+  // ---------- 资讯块 ----------
+  function renderNews(infos) {
+    if (!infos.length) return '';
+    var items = infos.map(function (n) {
+      var img = n.img || n.image_url || n.cover || '';
+      return (
+        '<a class="news-item" href="' + esc(n.url) + '" target="_blank" rel="noopener">' +
+          (img ? '<img class="n-img" src="' + esc(img) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"/>' : '<div class="n-icon"><i class="ri-newspaper-line"></i></div>') +
+          '<div class="n-body">' +
+            '<div class="n-title">' + esc(n.title || '') + '</div>' +
+            '<div class="n-desc">' + esc(n.desc || n.description || '') + '</div>' +
+            '<div class="n-meta">' + esc(n.source || '') + '</div>' +
+          '</div>' +
+        '</a>'
+      );
+    }).join('');
+    return (
+      '<div class="link_group">' +
+        '<div class="link_group_title_content">' +
+          '<i class="ri-newspaper-fill"></i>' +
+          '<h2 class="link_group_title">最新资讯</h2>' +
+        '</div>' +
+        '<div class="news-grid">' + items + '</div>' +
+      '</div>'
+    );
+  }
+
+  // ---------- banner ----------
+  // 规格(对标 TP two-banner-wrap):左右各一个展示框,每框内 1 张=静态、≥2 张=轮播(swiper),
+  // 每张图片有独立跳转链接。数据模型:banners 为扁平数组,每项 {id, slot, img, url, img_pc},
+  // slot ∈ 'left' | 'right'(缺省时按序号交替分配)。
+  function normalizeBanners(banners) {
+    return (banners || []).map(function (b, i) {
+      var slot = b.slot || (i % 2 === 0 ? 'left' : 'right');
+      return { id: b.id || ('b' + i), slot: slot, img: b.img_pc || b.img || '', url: b.url || b.link || '' };
+    });
+  }
+  function renderBanner(banners, forceGrid) {
+    var list = normalizeBanners(banners);
+    if (!list.length) return '';
+    var left = list.filter(function (b) { return b.slot === 'left'; });
+    var right = list.filter(function (b) { return b.slot === 'right'; });
+    // 只有单侧有图时,该侧满宽显示
+    var leftHtml = renderBannerBox(left);
+    var rightHtml = renderBannerBox(right);
+    var both = leftHtml && rightHtml;
+    return (
+      '<div class="banner-wrap two-banner-wrap" id="banner-wrap">' +
+        leftHtml + rightHtml +
+      '</div>'
+    );
+  }
+  // 单个展示框:1 张静态 / ≥2 张轮播
+  function renderBannerBox(list) {
+    if (!list || !list.length) return '';
+    if (list.length === 1) {
+      return '<div class="banner-box static">' + bannerSlide(list[0]) + '</div>';
+    }
+    // 轮播(swiper 式横向切换,带分页点)
+    var slides = list.map(function (b) { return bannerSlide(b); }).join('');
+    var dots = list.map(function (_, i) {
+      return '<span data-i="' + i + '" class="' + (i === 0 ? 'active' : '') + '"></span>';
+    }).join('');
+    return (
+      '<div class="banner-box carousel" data-banner-box>' +
+        '<div class="banner-box-track">' + slides + '</div>' +
+        '<div class="banner-box-dots">' + dots + '</div>' +
+      '</div>'
+    );
+  }
+  function bannerSlide(b) {
+    var inner = '<img src="' + esc(b.img) + '" alt="" referrerpolicy="no-referrer"/>';
+    if (b.url) inner = '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + inner + '</a>';
+    return '<div class="banner-slide">' + inner + '</div>';
+  }
+  var bannerTimers = [];
+  function startBanner() {
+    bannerTimers.forEach(clearInterval);
+    bannerTimers = [];
+    // 每个轮播框独立计时(左右各 4s,互为独立)
+    $$('#banner-wrap .banner-box.carousel').forEach(function (box) {
+      var track = box.querySelector('.banner-box-track');
+      var dots = Array.prototype.slice.call(box.querySelectorAll('.banner-box-dots span'));
+      if (!dots.length) return;
+      var i = 0, n = dots.length;
+      var timer = null;
+      function go(k) {
+        i = (k + n) % n;
+        track.style.transform = 'translateX(-' + (i * 100) + '%)';
+        dots.forEach(function (d, j) { d.classList.toggle('active', j === i); });
+      }
+      dots.forEach(function (d) { d.addEventListener('click', function () { go(+d.dataset.i); reset(); }); });
+      function reset() { clearInterval(timer); timer = setInterval(function () { go(i + 1); }, 4000); }
+      reset();
+      bannerTimers.push(timer);
+    });
+  }
+
+  // ---------- 排序(板块内按 sort 字段) ----------
+  function sortBySort(list) {
+    return list.slice().sort(function (a, b) {
+      var oa = a.sort == null ? 1e9 : a.sort;
+      var ob = b.sort == null ? 1e9 : b.sort;
+      return oa - ob;
+    });
+  }
+
+  // ---------- 渲染主列表 ----------
+  var currentFilter = 'hot';     // section.id 字符串:hot | ai | collect | <功能分类id>
+  var currentAISub = '全部';      // 非区块链板块当前选中的二级标签(默认全部)
+  var selectedNets = [];          // 区块链板块网络筛选
+  var searchQuery = '';
+
+  // 板块类型判断
+  function section(id) { return sectionById[String(id)]; }
+  function isBlockchainSection(id) { var s = section(id); return !!(s && s.type === 'blockchain'); }
+  function isGeneralSection(id) { var s = section(id); return !!(s && s.type === 'general'); }
+
+  // 取某个板块下的 dapps
+  function sectionDapps(sid) {
+    var key = String(sid);
+    return sortBySort((D.dapps || []).filter(function (d) {
+      return (d.sections || []).some(function (s) { return String(s) === key; });
+    }));
+  }
+
+  function filterBySearch(list) {
+    if (!searchQuery) return list;
+    var q = searchQuery.toLowerCase();
+    return list.filter(function (d) {
+      return (d.title || '').toLowerCase().indexOf(q) >= 0 || (d.desc || '').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  // 非区块链板块:二级标签(通用化)
+  function renderSublabelNav(sid) {
+    var s = section(sid);
+    var subs = arr(s.sublabels);
+    if (!subs.length) return ''; // 无二级标签 → 不分类,不显示 tab
+    var chips = ['<span class="ai-chip' + (currentAISub === '全部' ? ' active' : '') + '" data-ai="全部"><i class="ri-grid-fill"></i>全部</span>'];
+    subs.forEach(function (sub) {
+      chips.push('<span class="ai-chip' + (currentAISub === sub ? ' active' : '') + '" data-ai="' + esc(sub) + '">' + esc(sub) + '</span>');
+    });
+    return '<div class="ai-subnav">' + chips.join('') + '</div>';
+  }
+
+  // 区块链板块:网络二级筛选下拉框(右侧)
+  function renderNetworkFilter(sid) {
+    // 收集该板块下所有网络(去重)
+    var seen = {};
+    sectionDapps(sid).forEach(function (d) {
+      chainObjects(d).forEach(function (c) { seen[c.id] = c; });
+    });
+    var nets = Object.keys(seen).map(function (k) { return seen[k]; });
+    // 按 symbol 排序(字母)
+    nets.sort(function (a, b) { return (a.symbol || '').localeCompare(b.symbol || ''); });
+
+    var active = selectedNets;
+    var label = active.length ? '已选 ' + active.length + ' 个网络' : '全部网络';
+    var html = '<div class="nf-wrap" id="nf-wrap">' +
+      '<button class="nf-trigger" id="nf-trigger"><i class="ri-filter-3-line"></i><span id="nf-label">' + esc(label) + '</span><i class="ri-arrow-down-s-line"></i></button>' +
+      '<div class="nf-dropdown" id="nf-dropdown">';
+    if (!nets.length) {
+      html += '<div class="nf-empty">该板块暂无网络</div>';
+    } else {
+      html += nets.map(function (c) {
+        var on = active.indexOf(c.id) >= 0;
+        return '<label class="nf-item"><input type="checkbox" data-net="' + esc(c.id) + '"' + (on ? ' checked' : '') + '><img src="' + esc(c.icon) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"/><span>' + esc(c.name) + '</span></label>';
+      }).join('');
+    }
+    html += '</div></div>';
+    return html;
+  }
+  function applyNetFilter(list) {
+    if (!selectedNets.length) return list;
+    return list.filter(function (d) {
+      return chainObjects(d).some(function (c) { return selectedNets.indexOf(c.id) >= 0; });
+    });
+  }
+
+  // 渲染某个板块(分类页)
+  function renderSection(sid) {
+    var container = $('#content-root');
+    renderBannerSlot(false);
+    var s = section(sid);
+    if (!s) { container.innerHTML = '<div class="empty-state"><i class="ri-information-line"></i><p>板块不存在</p></div>'; return; }
+
+    var list = sectionDapps(sid);
+    if (searchQuery) list = filterBySearch(list);
+
+    // 区块链板块:网络筛选(应用到列表)
+    if (isBlockchainSection(sid)) {
+      list = applyNetFilter(list);
+    }
+    // 非区块链板块:二级标签筛选
+    if (isGeneralSection(sid)) {
+      var subs = arr(s.sublabels);
+      if (subs.length && currentAISub !== '全部') {
+        list = list.filter(function (d) { return (d.sublabel || '') === currentAISub; });
+      }
+    }
+
+    var html = '';
+    // 二级导航(非区块链:标签 tab;区块链:网络筛选,放板块标题右侧)
+    var extraRight = '';
+    if (isGeneralSection(sid)) {
+      var subnav = renderSublabelNav(sid);
+      if (subnav) html += subnav;
+    } else {
+      extraRight = renderNetworkFilter(sid);
+    }
+    html += list.length
+      ? renderGroup(s.title, s.icon || 'ri-apps-2-line', '共 ' + list.length + ' 个应用', list, extraRight)
+      : '<div class="empty-state"><i class="ri-inbox-line"></i><p>该板块下暂无应用</p></div>';
+    container.innerHTML = html;
+    bindCardEvents();
+    bindSublabelNav(sid);
+    bindNetworkFilter();
+  }
+
+  // banner 渲染到搜索框上方的独立槽位(show=false 时清空)
+  function renderBannerSlot(show) {
+    var slot = $('#banner-slot');
+    if (!slot) return;
+    if (!show) { slot.innerHTML = ''; return; }
+    var banners = (D.banners && D.banners.length) ? D.banners : [];
+    if (banners.length) {
+      // 自然逻辑:1 张静态、多张轮播(后台可增删张数来控制)
+      slot.innerHTML = renderBanner(banners, false);
+    } else {
+      var bannerSec = (D.home_sections || []).find(function (s) { return s.disp === 5; });
+      var builtin = bannerSec ? (bannerSec.banners || []) : [];
+      slot.innerHTML = builtin.length ? renderBanner(builtin, false) : '';
+    }
+    startBanner();
+  }
+
+  // 热门页(首页)
+  function renderHot() {
+    var container = $('#content-root');
+    var html = '';
+    renderBannerSlot(true);
+
+    // 热门探索(内置热门 list,沿用 home_sections)
+    var hotList = sectionDapps('hot');
+    if (hotList.length) {
+      html += renderGroup('热门探索', 'ri-fire-fill', '汇聚 100+ 公链上的优质 DApp', hotList);
+    }
+
+    // 其余板块按 sections 顺序展示(与左侧导航顺序一致,后台拖拽排序即生效)
+    // 每个区块链/非区块链板块直接取其归属 dapps,按 sort 排序
+    orderedSections().forEach(function (s) {
+      var sid = String(s.id);
+      // 跳过收藏、热门(已单独渲染)、以及 AI 工具(避免与热门探索重复)
+      if (sid === 'collect' || sid === 'hot') return;
+      if (sid === 'ai' && s.title && s.title.indexOf('AI') >= 0) return;
+      var list = sectionDapps(sid);
+      if (!list.length) return;
+      html += renderGroup(s.title, s.icon || 'ri-apps-2-line', '共 ' + list.length + ' 个应用', list);
+    });
+
+    // 最新资讯
+    (D.home_sections || []).forEach(function (s) {
+      if (s.disp === 1 && arr(s.infos).length) html += renderNews(s.infos);
+    });
+
+    // 若 sections 无内容,回退到「热门」板块的 dapps
+    if (!html) {
+      var hd = sectionDapps('hot');
+      if (hd.length) html = renderGroup('热门', 'ri-fire-fill', '共 ' + hd.length + ' 个应用', hd);
+    }
+
+    container.innerHTML = html || '<div class="empty-state"><i class="ri-inbox-line"></i><p>暂无内容</p></div>';
+    bindCardEvents();
+  }
+
+  function renderCollect() {
+    var container = $('#content-root');
+    renderBannerSlot(false);
+    var list = collect.slice();
+    if (searchQuery) list = filterBySearch(list);
+    container.innerHTML = list.length
+      ? renderGroup('我的收藏', 'ri-star-fill', '收藏在本地浏览器(localStorage),像浏览器标签一样', list)
+      : '<div class="empty-state"><i class="ri-star-line"></i><p>还没有收藏。点击卡片左上角的星标即可收藏到本地。</p></div>';
+    bindCardEvents();
+  }
+
+  function renderSearchResults() {
+    var container = $('#content-root');
+    var q = (searchQuery || '').trim();
+    if (!q) { renderFiltered(); return; }
+    renderBannerSlot(false);
+    var list = filterBySearch((D.dapps || []).slice());
+    container.innerHTML = list.length
+      ? renderGroup('搜索 "' + q + '"', 'ri-search-line', '共 ' + list.length + ' 个结果', list)
+      : '<div class="empty-state"><i class="ri-search-line"></i><p>没有找到相关应用</p></div>';
+    bindCardEvents();
+  }
+
+  function renderFiltered() {
+    if (currentFilter === 'hot') { renderHot(); return; }
+    if (currentFilter === 'collect') { renderCollect(); return; }
+    renderSection(currentFilter);
+  }
+
+  // ---------- 左侧导航(板块驱动,sections 顺序 = 顺序) ----------
+  // 返回有序 sections(收藏强制置顶 → 热门 → 其余按 sort)
+  function orderedSections() {
+    var sorted = (D.sections || []).slice().sort(function (a, b) {
+      var oa = a.sort == null ? 1e9 : a.sort;
+      var ob = b.sort == null ? 1e9 : b.sort;
+      return oa - ob;
+    });
+    var collectSec = sorted.find(function (s) { return s.id === 'collect'; });
+    var hotSec = sorted.find(function (s) { return s.id === 'hot'; });
+    var rest = sorted.filter(function (s) { return s.id !== 'collect' && s.id !== 'hot'; });
+    var order = [];
+    if (collectSec) order.push(collectSec);
+    if (hotSec) order.push(hotSec);
+    return order.concat(rest);
+  }
+
+  function renderSideNav() {
+    var nav = $('#left_nav_group');
+    var html = '';
+    orderedSections().forEach(function (s) {
+      html += navItem(s.id, s.icon || 'ri-apps-2-line', s.title);
+    });
+    nav.innerHTML = html;
+    nav.scrollTop = 0;
+    renderMobileNav();
+  }
+  // 移动端横向标签条(TP 式,<768px 显示,水平滚动)
+  function renderMobileNav() {
+    var bar = $('#mobile-nav-bar');
+    if (!bar) return;
+    var html = orderedSections().map(function (s) {
+      var key = String(s.id);
+      return '<span class="mnav-item' + (key === currentFilter ? ' active' : '') + '" data-mnav="' + esc(key) + '">' +
+        '<span class="nav-title">' + esc(s.title) + '</span>' +
+        '<span class="nav-line"></span></span>';
+    }).join('');
+    bar.innerHTML = html;
+  }
+  function highlightMobileNav() {
+    $$('#mobile-nav-bar .mnav-item').forEach(function (it) {
+      it.classList.toggle('active', it.dataset.mnav === String(currentFilter));
+    });
+    // 滚动到激活项可见
+    var act = $('#mobile-nav-bar .mnav-item.active');
+    if (act) act.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }
+
+  function navItem(key, icon, label) {
+    return (
+      '<div class="left_nav_item">' +
+        '<a class="left_nav_link_group_title" data-nav="' + esc(key) + '" href="javascript:void(0)" title="' + esc(label) + '">' +
+          '<i class="' + esc(icon) + '"></i><span>' + esc(label) + '</span>' +
+        '</a>' +
+      '</div>'
+    );
+  }
+
+  // ---------- 事件绑定 ----------
+  function bindSideNav() {
+    $('#left_nav_group').addEventListener('click', function (e) {
+      var a = e.target.closest('[data-nav]');
+      if (!a) return;
+      e.preventDefault();
+      currentFilter = a.dataset.nav;
+      currentAISub = '全部';
+      selectedNets = [];
+      searchQuery = '';
+      var si = $('#searchInput'); if (si) si.value = '';
+      highlightNav();
+      renderFiltered();
+      if (window.innerWidth <= 798) hideNav();
+    });
+  }
+
+  function highlightNav() {
+    $$('#left_nav_group [data-nav]').forEach(function (a) {
+      a.classList.toggle('active2', a.dataset.nav === currentFilter);
+    });
+    highlightMobileNav();
+  }
+
+  // 二级标签 tab 点击
+  function bindSublabelNav(sid) {
+    $$('#content-root .ai-chip').forEach(function (c) {
+      c.addEventListener('click', function () {
+        currentAISub = c.dataset.ai;
+        searchQuery = '';
+        renderSection(sid);
+      });
+    });
+  }
+
+  // 网络筛选下拉框
+  function bindNetworkFilter() {
+    var trigger = $('#nf-trigger');
+    var dropdown = $('#nf-dropdown');
+    if (!trigger || !dropdown) return;
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      dropdown.classList.toggle('open');
+      trigger.classList.toggle('open');
+    });
+    $$('#nf-dropdown input[data-net]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var id = Number(cb.dataset.net);   // 统一成数字,与 chains/selectedNets 一致
+        var i = selectedNets.indexOf(id);
+        if (cb.checked && i < 0) selectedNets.push(id);
+        if (!cb.checked && i >= 0) selectedNets.splice(i, 1);
+        var lbl = $('#nf-label');
+        if (lbl) lbl.textContent = selectedNets.length ? '已选 ' + selectedNets.length + ' 个网络' : '全部网络';
+        renderSection(currentFilter);
+        highlightNav();
+      });
+    });
+    // 点击外部关闭
+    document.addEventListener('click', function (e) {
+      if (dropdown && !dropdown.contains(e.target) && trigger && !trigger.contains(e.target)) {
+        dropdown.classList.remove('open');
+        trigger.classList.remove('open');
+      }
+    });
+  }
+
+  // 卡片点击(弹窗) + 收藏星标
+  function bindCardEvents() {
+    $$('#content-root .dapp-item').forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('[data-collect]')) return; // 星标单独处理
+        var key = card.dataset.dapp;
+        var dapp = dappById[key] || findDapp(key);
+        if (dapp) openModal(dapp);
+      });
+    });
+    $$('#content-root [data-collect]').forEach(function (el) {
+      el.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var key = el.dataset.collect;
+        var dapp = dappById[key] || findDapp(key);
+        // 收藏只存快照(展示用)
+        toggleCollect(dapp);
+        refreshStarsInPlace(el, key);
+      });
+    });
+  }
+  function findDapp(key) {
+    return (D.dapps || []).filter(function (d) { return String(d.id) === String(key); })[0] || null;
+  }
+  function refreshStarsInPlace(el, key) {
+    var on = isCollected(key);
+    el.classList.toggle('active', on);
+    el.innerHTML = '<i class="' + (on ? 'ri-star-fill' : 'ri-star-line') + '"></i>';
+  }
+
+  // ---------- 弹窗 ----------
+  function parseJSONish(v) {
+    if (v == null) return [];
+    if (Array.isArray(v)) return v;
+    if (typeof v === 'string') {
+      try { var o = JSON.parse(v); return Array.isArray(o) ? o : []; } catch (e) { return []; }
+    }
+    return arr(v);
+  }
+
+  function openModal(dapp) {
+    var old = $('.tp-modal-mask');
+    if (old) old.remove();
+
+    var tagname = tagLabel(dapp.tag);
+    var chains = chainObjects(dapp).map(function (c) {
+      return '<span class="chain-tag"><img src="' + esc(c.icon) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"/ >' + esc(c.name) + '</span>';
+    }).join('');
+    var cats = sectionTitle(dapp).slice(0, 6).map(function (t) {
+      return '<span class="cat-tag">' + esc(t) + '</span>';
+    }).join('');
+    var tutorials = parseJSONish(dapp.tutorial).slice(0, 3).map(function (t) {
+      return '<a class="tut-item" href="' + esc(t.url || t.u) + '" target="_blank" rel="noopener"><img src="' + esc(t.icon || t.i) + '" alt="" referrerpolicy="no-referrer"/><span>' + esc(t.title || t.t) + '</span><i class="ri-arrow-right-up-line"></i></a>';
+    }).join('');
+    var tokens = parseJSONish(dapp.tokens).slice(0, 4).map(function (tk) {
+      var sym = tk.symbol || tk.s || '';
+      var bl = tk.bl_symbol || tk.bl || '';
+      return '<span class="token-pill"><span class="sym">' + esc(sym) + '</span><span class="bl">' + esc(bl) + '</span></span>';
+    }).join('');
+
+    var desc = dapp.desc || '';
+    var longDesc = desc.length > 120;
+
+    // 风险提示:网址级 > 板块级(dapp.risk on/off/inherit)
+    var showRisk = riskFor(dapp);
+    var riskSection = showRisk ?
+      '<div class="tp-modal-section has-risk">' +
+        '<div class="risk-box">' +
+          '<label class="risk-check"><input type="checkbox" class="risk-agree" />我已阅读并同意 <a class="risk-link" href="javascript:void(0)">《风险声明》</a></label>' +
+          '<label class="risk-noagain"><input type="checkbox" class="risk-noagain-check" />不再进行提示</label>' +
+        '</div>' +
+      '</div>' : '';
+
+    var mask = document.createElement('div');
+    mask.className = 'tp-modal-mask';
+    mask.innerHTML =
+      '<div class="tp-modal">' +
+        '<button class="tp-modal-close" title="关闭"><i class="ri-close-line"></i></button>' +
+        '<div class="tp-modal-header">' +
+          '<img class="logo" src="' + esc(dapp.icon || '') + '" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'"/>' +
+          '<div class="meta">' +
+            '<h3>' + esc(dapp.title) + (tagname ? ' <span class="cat-tag" style="margin-left:2px">' + esc(tagname) + '</span>' : '') + '</h3>' +
+            '<div class="url-line"><span>' + esc(dapp.url) + '</span><button class="copy-btn" title="复制链接"><i class="ri-file-copy-line"></i></button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="tp-modal-body">' +
+          '<div class="tp-modal-section">' +
+            '<div class="sec-title"><i class="ri-quote-text"></i>简介</div>' +
+            '<div class="tp-desc' + (longDesc ? ' collapsed' : '') + '">' + esc(desc) + '</div>' +
+            (longDesc ? '<button class="tp-desc-toggle">展开全部</button>' : '') +
+          '</div>' +
+          (chains ? '<div class="tp-modal-section"><div class="sec-title"><i class="ri-link"></i>支持的网络</div><div class="chain-tags">' + chains + '</div></div>' : '') +
+          (cats ? '<div class="tp-modal-section"><div class="sec-title"><i class="ri-price-tag-3-line"></i>类别</div><div class="cat-tags">' + cats + '</div></div>' : '') +
+          (tutorials ? '<div class="tp-modal-section"><div class="sec-title"><i class="ri-book-open-line"></i>教程</div><div class="tut-list">' + tutorials + '</div></div>' : '') +
+          (tokens ? '<div class="tp-modal-section"><div class="sec-title"><i class="ri-coins-line"></i>关联代币</div><div class="token-list">' + tokens + '</div></div>' : '') +
+          riskSection +
+          '<div class="modal-actions">' +
+            '<button class="btn btn-primary" data-open' + (showRisk ? ' disabled' : '') + '>' + (isCollected(dapp.id) ? '已收藏' : '进入') + '</button>' +
+            '<button class="btn btn-ghost" data-star><i class="' + (isCollected(dapp.id) ? 'ri-star-fill' : 'ri-star-line') + '"></i>' + (isCollected(dapp.id) ? '取消收藏' : '收藏') + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(mask);
+    document.body.style.overflow = 'hidden';
+
+    // 关闭
+    $('.tp-modal-close', mask).addEventListener('click', function () { closeModal(); });
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeModal(); });
+
+    // 风险勾选 → 启用进入按钮
+    if (showRisk) {
+      var agree = $('.risk-agree', mask);
+      var openBtn = $('[data-open]', mask);
+      agree.addEventListener('change', function () {
+        openBtn.disabled = !agree.checked;
+      });
+    } else {
+      var ob = $('[data-open]', mask);
+      ob.addEventListener('click', function () {
+        if (dapp.url) window.open(dapp.url, '_blank', 'noopener');
+      });
+    }
+
+    // 风险声明链接 → 弹风险声明
+    var rl = $('.risk-link', mask);
+    if (rl) rl.addEventListener('click', function () { openRiskStatement(); });
+
+    // 展开/收起描述
+    var dt = $('.tp-desc-toggle', mask);
+    if (dt) dt.addEventListener('click', function () {
+      var descEl = $('.tp-desc', mask);
+      descEl.classList.toggle('collapsed');
+      dt.textContent = descEl.classList.contains('collapsed') ? '展开全部' : '收起';
+    });
+
+    // 复制链接
+    var cb = $('.copy-btn', mask);
+    if (cb) cb.addEventListener('click', function () {
+      copyText(dapp.url);
+      toast('链接已复制');
+    });
+
+    // 收藏按钮
+    var sb = $('[data-star]', mask);
+    if (sb) sb.addEventListener('click', function () {
+      toggleCollect(dapp);
+      var on = isCollected(dapp.id);
+      sb.innerHTML = '<i class="' + (on ? 'ri-star-fill' : 'ri-star-line') + '"></i>' + (on ? '取消收藏' : '收藏');
+      var ob2 = $('[data-open]', mask);
+      if (ob2) ob2.textContent = on ? '已收藏' : '进入';
+    });
+  }
+
+  function copyText(t) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+    } catch (e) {
+      try { navigator.clipboard.writeText(t); } catch (e2) {}
+    }
+  }
+
+  function openRiskStatement() {
+    var old = $('.risk-modal');
+    if (old) old.remove();
+    var m = document.createElement('div');
+    m.className = 'tp-modal-mask risk-modal';
+    m.innerHTML =
+      '<div class="tp-modal risk-statement">' +
+        '<button class="tp-modal-close"><i class="ri-close-line"></i></button>' +
+        '<div class="tp-modal-header"><h3>风险声明</h3></div>' +
+        '<div class="tp-modal-body risk-body">' +
+          '<div class="risk-text">' +
+            '<p>1. 去中心化应用(DApp)及其中涉及的链上交互存在风险,包括但不限于:智能合约漏洞、市场波动、网络拥堵、钓鱼网站、诈骗项目等。</p>' +
+            '<p>2. 本站仅提供 DApp 信息聚合与导航服务,不对任何第三方 DApp 的安全性、可靠性、投资价值作任何担保或承诺。</p>' +
+            '<p>3. 请您在使用任何 DApp 前,自行核实项目真实性,谨慎保管私钥与助记词,切勿向他人泄露。</p>' +
+            '<p>4. 您使用本站跳转的第三方服务产生的任何损失,均由您自行承担。</p>' +
+          '</div>' +
+          '<div class="modal-actions"><button class="btn btn-primary" data-risk-close>我已了解</button></div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+    m.querySelector('.tp-modal-close').addEventListener('click', function () { m.remove(); });
+    m.querySelector('[data-risk-close]').addEventListener('click', function () { m.remove(); });
+    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
+  }
+
+  function closeModal() {
+    var m = document.querySelector('.tp-modal-mask:not(.risk-modal)');
+    if (m) m.remove();
+    var rm = $('.risk-modal');
+    if (rm) rm.remove();
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  // ---------- 搜索 ----------
+  function bindSearch() {
+    var si = $('#searchInput');
+    if (!si) return;
+    var form = si.closest('form') || $('#search-form');
+    function doSearch() {
+      searchQuery = si.value.trim();
+      currentFilter = 'hot';
+      currentAISub = '全部';
+      selectedNets = [];
+      renderSearchResults();
+    }
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); doSearch(); });
+    si.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } });
+  }
+
+  // ---------- 导航收起(左栏) ----------
+  var NAV_KEY = 'web3nav_nav_collapsed';
+  function setNavCollapsed(collapsed) {
+    document.body.classList.toggle('nav-collapsed', collapsed);
+    var btn = $('#nav-collapse');
+    if (btn) btn.innerHTML = collapsed ? '<i class="ri-menu-unfold-line"></i>' : '<i class="ri-menu-fold-line"></i>';
+    try { localStorage.setItem(NAV_KEY, collapsed ? '1' : '0'); } catch (e) {}
+  }
+  function bindNavCollapse() {
+    var btn = $('#nav-collapse');
+    if (btn) btn.addEventListener('click', function () {
+      setNavCollapsed(!document.body.classList.contains('nav-collapsed'));
+    });
+  }
+  function initNavCollapse() {
+    var saved = null;
+    try { saved = localStorage.getItem(NAV_KEY); } catch (e) {}
+    if (saved === '1') setNavCollapsed(true);
+  }
+
+  // ---------- 页脚版权(可后台配置,绑 banner 管理) ----------
+  function renderFooterCredit() {
+    var el = $('#footer-credit');
+    if (!el) return;
+    var info = (D.info && D.info.footer) ? D.info.footer : null;
+    if (!info || !info.text) { el.style.display = 'none'; return; }
+    el.style.display = '';
+    var icon = info.icon ? '<i class="' + esc(info.icon) + '"></i> ' : '';
+    var label = icon + esc(info.text);
+    if (info.url) {
+      el.setAttribute('href', info.url);
+      el.setAttribute('target', '_blank');
+      el.setAttribute('rel', 'noopener');
+    } else {
+      el.removeAttribute('href');
+      el.removeAttribute('target');
+      el.removeAttribute('rel');
+    }
+    if (info.title) el.setAttribute('title', info.title);
+    el.innerHTML = label;
+  }
+
+  // ---------- 初始化 ----------
+  function init() {
+    initTheme();
+    renderSideNav();
+    initNavCollapse();
+    renderFiltered();
+    renderFooterCredit();
+    bindSideNav();
+    bindSearch();
+    bindNavCollapse();
+
+    var tb = $('#theme-toggle');
+    if (tb) tb.addEventListener('click', toggleTheme);
+
+    var showNavBtn = $('.show_nav');
+    if (showNavBtn) showNavBtn.addEventListener('click', showNav);
+
+    // 跨标签页实时同步:后台改动 localStorage 后,前台立即重新合并数据并重绘
+    window.addEventListener('storage', function (e) {
+      if (e.key === OVERRIDE_KEY) {
+        D = mergeData(BASE, loadOverrides());
+        sectionById = {};
+        (D.sections || []).forEach(function (s) { sectionById[String(s.id)] = s; });
+        dappById = {};
+        (D.dapps || []).forEach(function (d) { dappById[String(d.id)] = d; });
+        renderSideNav();
+        renderFiltered();
+      }
+    });
+
+    // 移动端横向标签条点击
+    var mbar = $('#mobile-nav-bar');
+    if (mbar) mbar.addEventListener('click', function (e) {
+      var it = e.target.closest('.mnav-item');
+      if (!it) return;
+      currentFilter = it.dataset.mnav;
+      currentAISub = '全部';
+      selectedNets = [];
+      searchQuery = '';
+      var si = $('#searchInput'); if (si) si.value = '';
+      highlightNav();
+      renderFiltered();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// 移动端导航开关(全局,供 HTML 内联调用)
+function ensureNavMask() {
+  var m = document.getElementById('nav-mask');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'nav-mask';
+    m.className = 'nav-mask';
+    m.addEventListener('click', hideNav);
+    document.body.appendChild(m);
+  }
+  return m;
+}
+function showNav() {
+  document.getElementById('nav_list').classList.add('active');
+  ensureNavMask().classList.add('show');
+}
+function hideNav() {
+  document.getElementById('nav_list').classList.remove('active');
+  var m = document.getElementById('nav-mask');
+  if (m) m.classList.remove('show');
+}

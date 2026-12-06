@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Web3 导航 - DApp 商店</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link href="css/remixicon.css" rel="stylesheet" />
+  <script src="data/data.js"></script>
+</head>
+<body>
+  <section>
+    <div class="heolink_site">
+
+      <!-- 移动端顶部导航 -->
+      <div class="nav">
+        <a class="show_nav" onclick="showNav()" href="javascript:void(0)">
+          <i class="ri-menu-line"></i>
+        </a>
+        <a class="nav_site_name" href="#home">Web3 导航</a>
+      </div>
+
+      <!-- 移动端横向导航标签条(TP 式,<768px 显示) -->
+      <div class="mobile-nav-bar" id="mobile-nav-bar"></div>
+
+      <!-- 左侧导航栏 -->
+      <div class="nav_list" id="nav_list">
+        <div class="nav_head">
+          <a class="site_logo" href="#home">
+            <img src="img_logo.jpg" alt="logo" />
+          </a>
+          <button id="nav-collapse" title="收起/展开导航栏"><i class="ri-layout-left-line"></i></button>
+        </div>
+        <div class="left_nav_group" id="left_nav_group"></div>
+        <div class="footer">
+          <div class="footer_icp_group"></div>
+          <div class="footer_console">
+            <a href="admin/index.html" title="管理后台" target="_blank"><i class="ri-settings-4-fill"></i></a>
+            <a href="https://github.com/zhheo/halo-theme-heolink" target="_blank" class="theme_info" id="footer-credit" title="Theme based on HeoLink">Based on HeoLink</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧内容区 -->
+      <div id="web_content">
+        <div class="linkPage">
+          <div class="linkPage_content">
+
+            <!-- 顶部站点信息 -->
+            <div class="site_info_group" id="home">
+              <div class="topbar">
+                <button id="theme-toggle" title="切换深色模式"><i class="ri-moon-line"></i></button>
+              </div>
+              <div class="site_info_text">
+                <h1 class="site_info_group_title">Web3 导航</h1>
+                <span class="site_info_group_desc">去中心化应用商店 · 发现优质 DApp</span>
+              </div>
+              <img class="site_info_group_back_cover" src="img_cover.jpg" alt="cover" />
+            </div>
+
+            <!-- banner 占位(动态渲染,位于搜索框上方) -->
+            <div id="banner-slot"></div>
+
+            <!-- 搜索框(banner 下方) -->
+            <div class="search-row">
+              <div class="widget_search">
+                <div class="search-engine-icon">
+                  <img src="css/search/google.svg" alt="搜索" />
+                </div>
+                <form id="searchForm" method="get">
+                  <input type="text" id="searchInput" name="q" placeholder="搜索 DApp 名称或简介..." />
+                  <button type="submit"><i class="ri-search-2-line"></i></button>
+                </form>
+              </div>
+            </div>
+
+            <!-- 内容根节点(动态渲染) -->
+            <div id="content-root"></div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

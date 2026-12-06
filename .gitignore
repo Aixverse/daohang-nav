@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+备份/*.zip
+回收站/
+数据备份/

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2" />
+  <title>导航后台</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link href="../css/remixicon.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+  <div class="admin-shell">
+    <!-- 移动端顶部导航栏(右上角按钮弹出菜单) -->
+    <div class="admin-mobile-topbar">
+      <span class="admin-mobile-title">导航后台</span>
+      <button class="admin-mobile-btn" id="admin-menu-btn" aria-label="菜单">
+        <i class="ri-menu-line"></i>
+      </button>
+    </div>
+
+    <!-- 侧边栏 -->
+    <aside class="admin-side">
+      <div class="admin-logo">
+        <i class="ri-compass-3-fill"></i>
+        <span>导航后台</span>
+      </div>
+      <nav class="admin-nav">
+        <a href="#dashboard" class="nav-link active" data-view="dashboard"><i class="ri-dashboard-3-line"></i>概览</a>
+        <a href="#sections" class="nav-link" data-view="sections"><i class="ri-price-tag-3-line"></i>板块管理</a>
+        <a href="#dapps" class="nav-link" data-view="dapps"><i class="ri-apps-2-line"></i>网址管理</a>
+        <a href="#add" class="nav-link" data-view="add"><i class="ri-add-circle-line"></i>添加 / 编辑</a>
+        <a href="#banners" class="nav-link" data-view="banners"><i class="ri-image-2-line"></i>Banner 管理</a>
+        <a href="#publish" class="nav-link" data-view="publish"><i class="ri-rocket-2-line"></i>导出发布</a>
+      </nav>
+      <div class="admin-side-foot">
+        <a href="../index.html" target="_blank" class="nav-link"><i class="ri-external-link-line"></i>前台预览</a>
+        <button id="theme-toggle" class="nav-link" style="background:none;border:none;cursor:pointer;color:inherit;font-size:inherit;width:100%"><i class="ri-moon-line"></i>深色模式</button>
+      </div>
+    </aside>
+
+    <!-- 主内容 -->
+    <main class="admin-main">
+      <header class="admin-header">
+        <h1 id="view-title">概览</h1>
+        <div class="header-actions">
+          <span class="header-tip">纯静态 · 改动保存在浏览器 localStorage · 点「导出发布」生成部署文件</span>
+        </div>
+      </header>
+
+      <div class="admin-content">
+        <!-- 概览 -->
+        <section class="view active" id="view-dashboard">
+          <div class="stat-cards" id="stat-cards">
+            <div class="stat-card"><div class="stat-num" id="stat-total">-</div><div class="stat-label">网址总数</div></div>
+            <div class="stat-card"><div class="stat-num" id="stat-sec">-</div><div class="stat-label">板块数</div></div>
+            <div class="stat-card"><div class="stat-num" id="stat-custom">-</div><div class="stat-label">已改动条目</div></div>
+            <div class="stat-card"><div class="stat-num" id="stat-chains">-</div><div class="stat-label">网络数</div></div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><i class="ri-information-line"></i>使用说明</div>
+            <div class="panel-body explain">
+              <p>1. 本后台为<b>纯静态</b>,所有改动保存在<b>当前浏览器</b>的 localStorage,不经过任何服务器。</p>
+              <p>2. 「板块管理」可给非区块链板块添加/删除<b>二级标签</b>(留空则不分类),并拖动调整板块顺序。</p>
+              <p>3. 「网址管理」可搜索、按板块筛选、编辑全部网址(抓取 + AI + 自定义),可改图标和链接。</p>
+              <p>4. 改完后到「导出发布」一键生成最新 data.js,替换站点里的 data/data.js 即可上线(部署到 Cloudflare Pages)。</p>
+              <p>5. 改动的数据以「覆盖层」形式存于 localStorage,前台与后台共享同一份覆盖,改名后前台立即生效。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 板块管理 -->
+        <section class="view" id="view-sections">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-price-tag-3-line"></i>板块列表(拖动排序)
+              <span class="panel-tip">拖动最左侧「⠿」把手调整顺序;收藏固定在第一位。非区块链板块可配二级标签。</span>
+            </div>
+            <div class="panel-body" id="section-list"></div>
+            <div class="toolbar" style="border-top:1px solid var(--admin-border)">
+              <button class="btn btn-primary" id="btn-section-add"><i class="ri-add-line"></i>新增板块</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 网址管理 -->
+        <section class="view" id="view-dapps">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-apps-2-line"></i>网址列表
+              <span class="panel-tip" id="dapp-count"></span>
+            </div>
+            <div class="toolbar dapp-toolbar">
+              <input type="text" id="dapp-search" placeholder="搜索名称 / 简介 / 链接..." />
+              <select id="dapp-section-filter"><option value="">全部板块</option></select>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="dapp-table">
+                <thead>
+                  <tr><th>编号</th><th>logo</th><th>名称</th><th>链接</th><th>板块</th><th>链</th><th>风险</th><th>操作</th></tr>
+                </thead>
+                <tbody id="dapp-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 添加 / 编辑 -->
+        <section class="view" id="view-add">
+          <div class="panel">
+            <div class="panel-title"><i class="ri-add-circle-line"></i>添加 / 编辑网址</div>
+            <div class="panel-body">
+              <form id="dapp-form" class="form">
+                <input type="hidden" id="f-id" />
+                <div class="form-grid">
+                  <label class="field full">
+                    <span>名称 *</span>
+                    <input type="text" id="f-title" placeholder="如 Uniswap" required />
+                  </label>
+                  <label class="field full">
+                    <span>链接地址 *</span>
+                    <input type="text" id="f-url" placeholder="https://..." required />
+                  </label>
+                  <label class="field full">
+                    <span>Logo 图标地址</span>
+                    <input type="text" id="f-icon" class="img-drop" placeholder="https://... 或直接拖入图片(留空自动用域名 favicon)" />
+                  </label>
+                  <label class="field full">
+                    <span>简介</span>
+                    <textarea id="f-desc" rows="3" placeholder="一句话简介..."></textarea>
+                  </label>
+                  <label class="field">
+                    <span>归属板块(可多选)</span>
+                    <div id="f-sections" class="chk-group"></div>
+                  </label>
+                  <label class="field">
+                    <span>支持的链(可多选)</span>
+                    <div id="f-chains" class="chk-group"></div>
+                  </label>
+                  <label class="field">
+                    <span>角标标签(逗号分隔)</span>
+                    <input type="text" id="f-tags" placeholder="如 热门 / 新品 / 推荐" />
+                  </label>
+                  <label class="field">
+                    <span>二级标签(仅非区块链板块生效)</span>
+                    <input type="text" id="f-sublabel" placeholder="如 对话 / 编程 / 搜索" />
+                  </label>
+                  <label class="field">
+                    <span>风险提示</span>
+                    <select id="f-risk">
+                      <option value="inherit">跟随板块(默认)</option>
+                      <option value="on">强制显示风险提示</option>
+                      <option value="off">强制不显示</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary btn">保存</button>
+                  <button type="button" class="btn btn-ghost" id="f-reset">重置</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- Banner 管理 -->
+        <section class="view" id="view-banners">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-image-2-line"></i>首页 Banner
+              <span class="panel-tip">搜索框上方轮播图,左右各一张;留空跳转链接则不跳转。</span>
+            </div>
+            <div class="panel-body">
+              <form id="banner-form" class="form">
+                <input type="hidden" id="b-id" />
+                <div class="form-grid">
+                  <label class="field full">
+                    <span>图片地址 *</span>
+                    <input type="text" id="b-img" class="img-drop" placeholder="https://... .png/.jpg 或直接拖入图片" required />
+                  </label>
+                  <label class="field">
+                    <span>展示框位</span>
+                    <select id="b-slot">
+                      <option value="left">左侧展示框</option>
+                      <option value="right">右侧展示框</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>跳转链接(选填,轮播到该图时点击跳转)</span>
+                    <input type="text" id="b-url" placeholder="https://..." />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary btn">保存</button>
+                  <button type="button" class="btn btn-ghost" id="b-reset">重置</button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><i class="ri-list-check-3"></i>已配置 Banner <span class="panel-tip" id="banner-count"></span></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>预览</th><th>图片地址</th><th>框位</th><th>跳转链接</th><th>操作</th></tr></thead>
+                <tbody id="banner-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-title"><i class="ri-copyright-line"></i>页脚版权设置 <span class="panel-tip">左下角「Based on HeoLink」;留空文字则隐藏</span></div>
+            <div class="panel-body">
+              <form id="footer-form" class="form">
+                <div class="form-grid">
+                  <label class="field">
+                    <span>图标(remixicon 类名,选填)</span>
+                    <input type="text" id="ft-icon" placeholder="ri-heart-fill" />
+                  </label>
+                  <label class="field">
+                    <span>文字(选填,留空则隐藏)</span>
+                    <input type="text" id="ft-text" placeholder="Powered by ..." />
+                  </label>
+                  <label class="field full">
+                    <span>链接(选填)</span>
+                    <input type="text" id="ft-url" placeholder="https://..." />
+                  </label>
+                  <label class="field full">
+                    <span>悬停提示(选填)</span>
+                    <input type="text" id="ft-title" placeholder="..." />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary btn">保存页脚</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 导出发布 -->
+        <section class="view" id="view-publish">
+          <div class="panel">
+            <div class="panel-title"><i class="ri-rocket-2-line"></i>导出 / 发布</div>
+            <div class="panel-body">
+              <div class="io-row io-row-hero">
+                <button class="btn btn-primary btn-lg" id="btn-publish">🚀 一键发布</button>
+                <span class="io-tip">点击后自动生成最新 <code>data.js</code> 并触发下载;把下载的 <code>data.js</code> 覆盖到站点 <code>data/</code> 目录并重新上传部署即可上线。</span>
+              </div>
+              <div class="io-row">
+                <button class="btn btn-primary" id="btn-export-data">导出 data.js(部署用)</button>
+                <span class="io-tip">生成合并后的完整数据文件,替换站点 <code>data/data.js</code> 后部署到 Cloudflare Pages。</span>
+              </div>
+              <div class="io-row">
+                <button class="btn btn-ghost" id="btn-export-json">导出完整数据(JSON)</button>
+                <span class="io-tip">完整数据快照(板块/网址/banner/资讯),供备份或其他用途。</span>
+              </div>
+              <div class="io-row">
+                <button class="btn btn-ghost" id="btn-import">导入覆盖数据</button>
+                <input type="file" id="file-import" accept=".json" style="display:none" />
+                <span class="io-tip">从之前导出的 JSON 恢复改动(合并进当前覆盖层)。</span>
+              </div>
+              <div class="io-row">
+                <button class="btn btn-danger" id="btn-reset">清空所有改动</button>
+                <span class="io-tip">重置回抓取快照的初始状态(清空 localStorage 覆盖层)。</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="tp-toast" id="tp-toast"></div>
+
+  <div class="tp-modal-mask publish-modal" id="publish-modal" style="display:none">
+    <div class="tp-modal" style="max-width:460px">
+      <button class="tp-modal-close" data-close><i class="ri-close-line"></i></button>
+      <div class="tp-modal-header"><h3>🎉 发布成功</h3></div>
+      <div class="tp-modal-body">
+        <p style="margin:0 0 12px">已生成最新 <code>data.js</code> 并开始下载。</p>
+        <p style="margin:0;color:var(--admin-sub)">请把下载的 <code>data.js</code> 覆盖到站点 <code>data/</code> 目录,再重新上传到 Cloudflare Pages 即可上线。当前改动已保存在本浏览器,前台预览立即生效。</p>
+        <div class="form-actions" style="margin-top:16px;display:flex;justify-content:flex-end">
+          <button type="button" class="btn btn-primary" data-close>知道了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tp-modal-mask" id="section-modal" style="display:none">
+    <div class="tp-modal" style="max-width:520px">
+      <button class="tp-modal-close" data-close><i class="ri-close-line"></i></button>
+      <div class="tp-modal-header"><h3 id="section-modal-title">编辑板块</h3></div>
+      <div class="tp-modal-body">
+        <form id="section-form" class="form">
+          <input type="hidden" id="s-id" />
+          <label class="field full">
+            <span>板块名称 *</span>
+            <input type="text" id="s-title" required />
+          </label>
+          <label class="field full">
+            <span>图标(remixicon 类名)</span>
+            <input type="text" id="s-icon" placeholder="ri-apps-2-line" />
+          </label>
+          <label class="field">
+            <span>类型</span>
+            <select id="s-type">
+              <option value="blockchain">区块链(带网络筛选)</option>
+              <option value="general">非区块链(带二级标签)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>风险提示默认值</span>
+            <select id="s-risk">
+              <option value="on">默认显示</option>
+              <option value="off">默认不显示</option>
+            </select>
+          </label>
+          <label class="field full">
+            <span>二级标签(逗号分隔,仅非区块链;留空则不分类)</span>
+            <input type="text" id="s-sublabels" placeholder="对话, 编程, 搜索" />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn-primary btn">保存</button>
+            <button type="button" class="btn btn-ghost" id="s-cancel">取消</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../data/data.js"></script>
+  <script src="./admin.js"></script>
+</body>
+</html>
