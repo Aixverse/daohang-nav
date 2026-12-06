@@ -544,7 +544,7 @@
     {
       "id": "collect",
       "key": "collect",
-      "title": "我的收藏·测试",
+      "title": "我的收藏",
       "icon": "ri-star-fill",
       "type": "general",
       "fixed": true,

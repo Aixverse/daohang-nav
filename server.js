@@ -101,6 +101,8 @@ function loadOverrides() {
 }
 
 function saveOverrides(ov) {
+  ensureDir(DATA_DIR);
+  ensureDir(BACKUP_DIR);
   backupFile(OVERRIDES_FILE, '改动前_');
   fs.writeFileSync(OVERRIDES_FILE, JSON.stringify(ov, null, 2), 'utf8');
 }
@@ -143,7 +145,8 @@ function publish() {
 
   return new Promise((resolve) => {
     const commitMsg = `发布：${merged.dapps.length} 个网址 / ${merged.sections.length} 个板块 (${stamp()})`;
-    execFile('git', ['add', '-A'], { cwd: ROOT }, (e1) => {
+    // 只提交站点目录：临时工作状态、备份、回收站一律不入库
+    execFile('git', ['add', '--', '站点'], { cwd: ROOT }, (e1) => {
       if (e1) return resolve({ ok: true, git: false, msg: '已写入文件，但 git 提交失败：' + e1.message });
       execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout) => {
         if (e2) {
