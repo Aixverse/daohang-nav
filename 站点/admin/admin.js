@@ -963,12 +963,8 @@
         .catch(function (e) { toast('上传失败：' + String(e)); });
       return;
     }
-    var reader = new FileReader();
-    reader.onload = function () {
-      urlInput.value = reader.result;
-      toast('图片已载入(内嵌 dataURL,未连上后台服务)');
-    };
-    reader.readAsDataURL(file);
+    // 线上静态版没有服务端，传上去也存不住（只会变成一大串内嵌字符串塞进浏览器）
+    toast('线上版不能上传图片，请在本地后台（127.0.0.1:8900/admin/）上传');
   }
 
   // ---------- 事件绑定 ----------
