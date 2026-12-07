@@ -943,9 +943,10 @@ span.site_info_group_desc {
   height: 104px;
   max-height: 104px;
   overflow: hidden;
-  border-radius: 12px;
-  background: var(--heo-card-bg);
-  border: var(--style-border);
+  /* 不要卡片底色和外边框，直接融进信息区背景 */
+  border-radius: 0;
+  background: transparent;
+  border: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
 }
