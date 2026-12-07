@@ -136,6 +136,7 @@
     reindex();
     if (typeof renderSideNav === 'function') renderSideNav();
     if (typeof renderFiltered === 'function') renderFiltered();
+    if (typeof renderSiteInfo === 'function') renderSiteInfo();
     if (typeof renderFooterCredit === 'function') renderFooterCredit();
     if (typeof renderAdminLink === 'function') renderAdminLink();
   }
@@ -1053,6 +1054,29 @@
     el.innerHTML = label;
   }
 
+  // ---------- 站点信息(Logo / 标题 / 描述,可后台配置) ----------
+  function renderSiteInfo() {
+    var info = D.info || {};
+    var title = (info.title || '').trim() || 'Web3 导航';
+    var desc = typeof info.desc === 'string' ? info.desc : '去中心化应用商店 · 发现优质 DApp';
+
+    ['#site-title', '#nav-site-name'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.textContent = title;
+    });
+
+    var descEl = $('#site-desc');
+    if (descEl) {
+      descEl.textContent = desc;
+      descEl.style.display = desc ? '' : 'none'; // 描述清空就整行不占位
+    }
+
+    var logo = $('#site-logo-img');
+    if (logo) logo.src = info.logo || 'img_logo.jpg';
+
+    document.title = title + ' - DApp 商店';
+  }
+
   // ---------- 侧栏底部后台入口(可后台配置:图标/文字/链接) ----------
   function renderAdminLink() {
     var el = $('#footer-admin');
@@ -1083,6 +1107,7 @@
     renderSideNav();
     initNavCollapse();
     renderFiltered();
+    renderSiteInfo();
     renderFooterCredit();
     renderAdminLink();
     bindSideNav();
@@ -1107,6 +1132,7 @@
         (D.dapps || []).forEach(function (d) { dappById[String(d.id)] = d; });
         renderSideNav();
         renderFiltered();
+        renderSiteInfo();
         renderFooterCredit();
         renderAdminLink();
       }

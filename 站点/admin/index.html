@@ -31,7 +31,6 @@
         <a href="#hotpage" class="nav-link" data-view="hotpage"><i class="ri-layout-grid-2-line"></i>热门页管理</a>
         <a href="#dapps" class="nav-link" data-view="dapps"><i class="ri-apps-2-line"></i>网址管理</a>
         <a href="#add" class="nav-link" data-view="add"><i class="ri-add-circle-line"></i>添加 / 编辑</a>
-        <a href="#banners" class="nav-link" data-view="banners"><i class="ri-image-2-line"></i>Banner 管理</a>
         <a href="#siteset" class="nav-link" data-view="siteset"><i class="ri-settings-3-line"></i>站点设置</a>
         <a href="#publish" class="nav-link" data-view="publish"><i class="ri-rocket-2-line"></i>导出发布</a>
       </nav>
@@ -182,12 +181,40 @@
           </div>
         </section>
 
-        <!-- Banner 管理 -->
-        <section class="view" id="view-banners">
+        <!-- 站点设置：站点信息 / Banner / 页脚 / 后台入口 -->
+        <section class="view" id="view-siteset">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-store-2-line"></i>站点信息
+              <span class="panel-tip">首页左上角 Logo、大标题，以及标题下面那行灰色描述。</span>
+            </div>
+            <div class="panel-body">
+              <form id="site-form" class="form">
+                <div class="form-grid">
+                  <label class="field full">
+                    <span>Logo 图片地址</span>
+                    <input type="text" id="si-logo" class="img-drop" placeholder="留空用默认 logo，或拖入 / 粘贴图片自动上传" />
+                  </label>
+                  <label class="field">
+                    <span>站点标题</span>
+                    <input type="text" id="si-title" placeholder="Web3 导航" />
+                  </label>
+                  <label class="field">
+                    <span>站点描述</span>
+                    <input type="text" id="si-desc" placeholder="去中心化应用商店 · 发现优质 DApp" />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary btn">保存站点信息</button>
+                  <button type="button" class="btn btn-ghost" id="si-reset">恢复默认</button>
+                </div>
+              </form>
+            </div>
+          </div>
           <div class="panel">
             <div class="panel-title">
               <i class="ri-image-2-line"></i>首页 Banner
-              <span class="panel-tip">搜索框上方轮播图,左右各一张;留空跳转链接则不跳转。</span>
+              <span class="panel-tip">首页搜索框上方那两块大图；左框、右框各一张，跳转链接留空则点了不跳。</span>
             </div>
             <div class="panel-body">
               <form id="banner-form" class="form">
@@ -226,7 +253,7 @@
             </div>
           </div>
           <div class="panel">
-            <div class="panel-title"><i class="ri-copyright-line"></i>页脚版权设置 <span class="panel-tip">左下角「Based on HeoLink」;留空文字则隐藏</span></div>
+            <div class="panel-title"><i class="ri-copyright-line"></i>页脚版权设置 <span class="panel-tip">侧栏最底下那行小字；不填文字就完全不显示（默认不显示）。</span></div>
             <div class="panel-body">
               <form id="footer-form" class="form">
                 <div class="form-grid">
@@ -253,13 +280,9 @@
               </form>
             </div>
           </div>
-        </section>
-
-        <!-- 站点设置 -->
-        <section class="view" id="view-siteset">
           <div class="panel">
             <div class="panel-title">
-              <i class="ri-settings-3-line"></i>侧栏底部「后台入口」
+              <i class="ri-signpost-line"></i>侧栏底部「后台入口」
               <span class="panel-tip">首页左侧栏最底部,太阳图标下方那个按钮;点它就跳到这里。</span>
             </div>
             <div class="panel-body">

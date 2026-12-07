@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer" />
   <title>Web3 导航 - DApp 商店</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="css/theme.css?v=2026120718" />
-  <link rel="stylesheet" href="css/app.css?v=2026120718" />
+  <link rel="stylesheet" href="css/theme.css?v=2026120719" />
+  <link rel="stylesheet" href="css/app.css?v=2026120719" />
   <link href="css/remixicon.css" rel="stylesheet" />
   <script src="data/data.js"></script>
 </head>
@@ -21,7 +21,7 @@
         <a class="show_nav" onclick="showNav()" href="javascript:void(0)">
           <i class="ri-menu-line"></i>
         </a>
-        <a class="nav_site_name" href="#home">Web3 导航</a>
+        <a class="nav_site_name" href="#home" id="nav-site-name">Web3 导航</a>
         <button class="nav-theme-btn" id="theme-toggle-m" title="切换深色/浅色主题"><i class="ri-moon-line"></i></button>
       </div>
 
@@ -32,7 +32,7 @@
       <div class="nav_list" id="nav_list">
         <div class="nav_head">
           <a class="site_logo" href="#home">
-            <img src="img_logo.jpg" alt="logo" />
+            <img src="img_logo.jpg" alt="logo" id="site-logo-img" />
           </a>
           <button id="nav-collapse" title="收起/展开导航栏"><i class="ri-layout-left-line"></i></button>
         </div>
@@ -57,8 +57,8 @@
             <!-- 顶部站点信息 -->
             <div class="site_info_group" id="home">
               <div class="site_info_text">
-                <h1 class="site_info_group_title">Web3 导航</h1>
-                <span class="site_info_group_desc">去中心化应用商店 · 发现优质 DApp</span>
+                <h1 class="site_info_group_title" id="site-title">Web3 导航</h1>
+                <span class="site_info_group_desc" id="site-desc">去中心化应用商店 · 发现优质 DApp</span>
               </div>
               <img class="site_info_group_back_cover" src="img_cover.jpg" alt="cover" style="display:none" />
 
@@ -92,7 +92,7 @@
     </div>
   </section>
 
-  <script src="js/app.js?v=2026120718"></script>
-  <script src="js/ticker.js?v=2026120718"></script>
+  <script src="js/app.js?v=2026120719"></script>
+  <script src="js/ticker.js?v=2026120719"></script>
 </body>
 </html>

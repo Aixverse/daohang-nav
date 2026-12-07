@@ -145,7 +145,7 @@
   }
 
   // ---------- 视图切换 ----------
-  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', banners: 'Banner 管理', siteset: '站点设置', publish: '导出发布' };
+  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', siteset: '站点设置', publish: '导出发布' };
   function switchView(name) {
     $$('.view').forEach(function (v) { v.classList.remove('active'); });
     var el = $('#view-' + name);
@@ -578,6 +578,34 @@
     toast('页脚已保存');
   }
 
+  // ---------- 站点信息(Logo / 标题 / 描述) ----------
+  var SITE_DEFAULT = { title: 'Web3 导航', desc: '去中心化应用商店 · 发现优质 DApp' };
+  function renderSiteForm() {
+    var info = D.info || {};
+    $('#si-logo').value = info.logo || '';
+    $('#si-title').value = info.title || SITE_DEFAULT.title;
+    $('#si-desc').value = info.desc || SITE_DEFAULT.desc;
+  }
+  function submitSiteInfo() {
+    var ov = loadOverrides();
+    if (!ov.info) ov.info = {};
+    ov.info.logo = $('#si-logo').value.trim();
+    ov.info.title = $('#si-title').value.trim() || SITE_DEFAULT.title;
+    ov.info.desc = $('#si-desc').value.trim();
+    saveOverrides(ov);
+    refresh();
+    renderSiteForm();
+    toast('站点信息已保存');
+  }
+  function resetSiteInfo() {
+    var ov = loadOverrides();
+    if (ov.info) { delete ov.info.logo; delete ov.info.title; delete ov.info.desc; }
+    saveOverrides(ov);
+    refresh();
+    renderSiteForm();
+    toast('已恢复默认');
+  }
+
   // ---------- 侧栏底部后台入口 ----------
   var ADMIN_LINK_DEFAULT = { icon: 'ri-settings-4-fill', text: '后台管理', url: 'admin/index.html' };
   function renderAdminForm() {
@@ -866,6 +894,8 @@
 
     // 页脚
     $('#footer-form').addEventListener('submit', function (e) { e.preventDefault(); submitFooter(); });
+    $('#site-form').addEventListener('submit', function (e) { e.preventDefault(); submitSiteInfo(); });
+    $('#si-reset').addEventListener('click', resetSiteInfo);
     $('#admin-link-form').addEventListener('submit', function (e) { e.preventDefault(); submitAdminLink(); });
     $('#al-reset').addEventListener('click', resetAdminLink);
 
@@ -1146,6 +1176,7 @@
     renderBanners();
     renderFooterForm();
     renderAdminForm();
+    renderSiteForm();
     resetForm();
   }
 
