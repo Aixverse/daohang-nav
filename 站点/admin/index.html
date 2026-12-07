@@ -214,9 +214,16 @@
           <div class="panel">
             <div class="panel-title">
               <i class="ri-image-2-line"></i>首页 Banner
-              <span class="panel-tip">首页搜索框上方那两块大图；左框、右框各一张，跳转链接留空则点了不跳。</span>
+              <span class="panel-tip">每个框放 1 张就是静态图，放 2 张以上自动轮播；每张图各有自己的跳转链接，播到哪张点哪张就走哪条链接。</span>
             </div>
             <div class="panel-body">
+              <form id="banner-cfg-form" class="form banner-cfg">
+                <label class="field">
+                  <span>轮播间隔（秒，1~30；某框只有 1 张图时不轮播）</span>
+                  <input type="number" id="bc-interval" min="1" max="30" step="1" placeholder="4" />
+                </label>
+                <button type="submit" class="btn btn-ghost">保存间隔</button>
+              </form>
               <form id="banner-form" class="form">
                 <input type="hidden" id="b-id" />
                 <div class="form-grid">
@@ -247,7 +254,7 @@
             <div class="panel-title"><i class="ri-list-check-3"></i>已配置 Banner <span class="panel-tip" id="banner-count"></span></div>
             <div class="table-wrap">
               <table class="data-table">
-                <thead><tr><th>预览</th><th>图片地址</th><th>框位</th><th>跳转链接</th><th>操作</th></tr></thead>
+                <thead><tr><th>预览</th><th>图片地址</th><th>框位</th><th>跳转链接</th><th>轮播顺序</th><th>操作</th></tr></thead>
                 <tbody id="banner-tbody"></tbody>
               </table>
             </div>

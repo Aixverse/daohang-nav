@@ -382,10 +382,18 @@
     return '<div class="banner-slide">' + inner + '</div>';
   }
   var bannerTimers = [];
+  // 轮播间隔:后台「站点设置 → 首页 Banner」可配,默认 4 秒,限定 1~30 秒
+  function bannerIntervalMs() {
+    var n = parseInt((D.info && D.info.banner_interval) || 4, 10);
+    if (!isFinite(n) || n < 1) n = 4;
+    if (n > 30) n = 30;
+    return n * 1000;
+  }
   function startBanner() {
     bannerTimers.forEach(clearInterval);
     bannerTimers = [];
-    // 每个轮播框独立计时(左右各 4s,互为独立)
+    var gap = bannerIntervalMs();
+    // 每个轮播框独立计时(左右互不影响)
     $$('#banner-wrap .banner-box.carousel').forEach(function (box) {
       var track = box.querySelector('.banner-box-track');
       var dots = Array.prototype.slice.call(box.querySelectorAll('.banner-box-dots span'));
@@ -398,7 +406,7 @@
         dots.forEach(function (d, j) { d.classList.toggle('active', j === i); });
       }
       dots.forEach(function (d) { d.addEventListener('click', function () { go(+d.dataset.i); reset(); }); });
-      function reset() { clearInterval(timer); timer = setInterval(function () { go(i + 1); }, 4000); }
+      function reset() { clearInterval(timer); timer = setInterval(function () { go(i + 1); }, gap); }
       reset();
       bannerTimers.push(timer);
     });

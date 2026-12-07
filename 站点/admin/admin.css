@@ -548,3 +548,25 @@ html[data-theme="dark"] .badge.warn { background: #3a2426; color: #f08b8b; }
 .hot-item-ops button:hover:not(:disabled) { background: var(--admin-border); color: var(--admin-text); }
 .hot-item-ops button:disabled { opacity: .3; cursor: default; }
 .hot-add-item { align-self: flex-start; margin-top: 6px; padding: 5px 12px; font-size: 12px; }
+
+/* ---------- Banner：轮播间隔设置 & 分组顺序 ---------- */
+.banner-cfg {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px dashed var(--admin-border);
+}
+.banner-cfg .field { margin: 0; max-width: 340px; flex: 1 1 auto; }
+.banner-group-row td {
+  background: var(--admin-hover);
+  font-size: 12px;
+  color: var(--admin-sub);
+  letter-spacing: .3px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.banner-order { white-space: nowrap; }
+.banner-order .row-actions { display: inline-flex; margin-left: 8px; vertical-align: middle; }
+.banner-order .icon-btn[disabled] { opacity: .3; cursor: default; }

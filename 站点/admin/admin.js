@@ -508,23 +508,80 @@
   }
 
   // ---------- Banner ----------
+  var BANNER_GAP_DEFAULT = 4;
+  function renderBannerCfg() {
+    var n = parseInt((D.info && D.info.banner_interval) || BANNER_GAP_DEFAULT, 10);
+    $('#bc-interval').value = (isFinite(n) && n >= 1 && n <= 30) ? n : BANNER_GAP_DEFAULT;
+  }
+  function submitBannerCfg() {
+    var n = parseInt($('#bc-interval').value, 10);
+    if (!isFinite(n) || n < 1) n = BANNER_GAP_DEFAULT;
+    if (n > 30) n = 30;
+    var ov = loadOverrides();
+    if (!ov.info) ov.info = {};
+    ov.info.banner_interval = n;
+    saveOverrides(ov);
+    refresh();
+    renderBannerCfg();
+    toast('轮播间隔已设为 ' + n + ' 秒');
+  }
+
   function renderBanners() {
     var bs = D.banners || [];
     $('#banner-count').textContent = '共 ' + bs.length + ' 张';
-    $('#banner-tbody').innerHTML = bs.map(function (b) {
-      var slotLabel = b.slot === 'right' ? '右' : '左';
-      return '<tr>' +
-        '<td><img class="t-logo" style="width:120px;height:50px;object-fit:cover" src="' + esc(b.img) + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'"/></td>' +
-        '<td class="t-sub">' + esc(b.img) + '</td>' +
-        '<td><span class="badge">' + slotLabel + '框</span></td>' +
-        '<td class="t-sub">' + (b.url ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.url) + '</a>' : '<span class="badge">不跳转</span>') + '</td>' +
-        '<td><div class="row-actions">' +
-          '<button class="icon-btn" data-bedit="' + esc(b.id) + '"><i class="ri-edit-line"></i></button>' +
-          '<button class="icon-btn danger" data-bdel="' + esc(b.id) + '"><i class="ri-delete-bin-line"></i></button>' +
-        '</div></td>' +
-      '</tr>';
-    }).join('') || '<tr><td colspan="5" class="t-sub">暂无 banner</td></tr>';
+    if (!bs.length) {
+      $('#banner-tbody').innerHTML = '<tr><td colspan="6" class="t-sub">暂无 banner，用上面的表单添加第一张</td></tr>';
+      return;
+    }
+    function slotOf(b) { return b.slot === 'right' ? 'right' : 'left'; }
+    var html = '';
+    [{ key: 'left', label: '左框' }, { key: 'right', label: '右框' }].forEach(function (g) {
+      var items = bs.filter(function (b) { return slotOf(b) === g.key; });
+      if (!items.length) return;
+      html += '<tr class="banner-group-row"><td colspan="6">' +
+        g.label + ' · ' + items.length + ' 张 · ' +
+        (items.length > 1 ? '自动轮播，按下面顺序循环' : '只有 1 张，静态显示不轮播') +
+        '</td></tr>';
+      items.forEach(function (b, i) {
+        html += '<tr>' +
+          '<td><img class="t-logo" style="width:120px;height:50px;object-fit:cover" src="' + esc(b.img) + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'"/></td>' +
+          '<td class="t-sub">' + esc(b.img) + '</td>' +
+          '<td><span class="badge">' + g.label + '</span></td>' +
+          '<td class="t-sub">' + (b.url ? '<a href="' + esc(b.url) + '" target="_blank" rel="noopener">' + esc(b.url) + '</a>' : '<span class="badge">不跳转</span>') + '</td>' +
+          '<td class="banner-order"><span>第 ' + (i + 1) + ' 张</span>' +
+            '<div class="row-actions">' +
+              '<button class="icon-btn"' + (i === 0 ? ' disabled' : '') + ' data-bmove="' + esc(b.id) + '" data-dir="-1" title="往前挪一位"><i class="ri-arrow-up-line"></i></button>' +
+              '<button class="icon-btn"' + (i === items.length - 1 ? ' disabled' : '') + ' data-bmove="' + esc(b.id) + '" data-dir="1" title="往后挪一位"><i class="ri-arrow-down-line"></i></button>' +
+            '</div>' +
+          '</td>' +
+          '<td><div class="row-actions">' +
+            '<button class="icon-btn" data-bedit="' + esc(b.id) + '"><i class="ri-edit-line"></i></button>' +
+            '<button class="icon-btn danger" data-bdel="' + esc(b.id) + '"><i class="ri-delete-bin-line"></i></button>' +
+          '</div></td>' +
+        '</tr>';
+      });
+    });
+    $('#banner-tbody').innerHTML = html;
   }
+
+  // 调整某张图在同一框内的轮播顺序
+  function moveBanner(id, dir) {
+    var bs = (D.banners || []).slice();
+    var idx = -1;
+    bs.forEach(function (b, i) { if (String(b.id) === String(id)) idx = i; });
+    if (idx < 0) return;
+    var slot = bs[idx].slot === 'right' ? 'right' : 'left';
+    var j = idx + dir;
+    while (j >= 0 && j < bs.length && ((bs[j].slot === 'right' ? 'right' : 'left') !== slot)) j += dir;
+    if (j < 0 || j >= bs.length) return;
+    var tmp = bs[idx]; bs[idx] = bs[j]; bs[j] = tmp;
+    var ov = loadOverrides();
+    ov.banners = bs;
+    saveOverrides(ov);
+    refresh();
+    renderBanners();
+  }
+
   function resetBannerForm() { $('#b-id').value = ''; $('#b-img').value = ''; $('#b-url').value = ''; $('#b-slot').value = 'left'; }
   function submitBanner() {
     var img = $('#b-img').value.trim();
@@ -882,6 +939,7 @@
     // Banner
     $('#banner-form').addEventListener('submit', function (e) { e.preventDefault(); submitBanner(); });
     $('#b-reset').addEventListener('click', resetBannerForm);
+    $('#banner-cfg-form').addEventListener('submit', function (e) { e.preventDefault(); submitBannerCfg(); });
     $('#banner-tbody').addEventListener('click', function (e) {
       var eb = e.target.closest('[data-bedit]');
       var db = e.target.closest('[data-bdel]');
@@ -889,6 +947,8 @@
         var b = (D.banners || []).find(function (x) { return String(x.id) === String(eb.dataset.bedit); });
         if (b) { $('#b-id').value = b.id; $('#b-img').value = b.img || ''; $('#b-url').value = b.url || ''; $('#b-slot').value = b.slot === 'right' ? 'right' : 'left'; }
       }
+      var mb = e.target.closest('[data-bmove]');
+      if (mb) moveBanner(mb.dataset.bmove, +mb.dataset.dir);
       if (db) deleteBanner(db.dataset.bdel);
     });
 
@@ -1177,6 +1237,7 @@
     renderFooterForm();
     renderAdminForm();
     renderSiteForm();
+    renderBannerCfg();
     resetForm();
   }
 
