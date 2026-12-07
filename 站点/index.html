@@ -8,7 +8,7 @@
   <title>Web3 导航 - DApp 商店</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="css/theme.css?v=2026120725" />
-  <link rel="stylesheet" href="css/app.css?v=2026120725" />
+  <link rel="stylesheet" href="css/app.css?v=2026120727" />
   <link href="css/remixicon.css" rel="stylesheet" />
   <script src="data/data.js"></script>
 </head>
@@ -46,6 +46,7 @@
             <a href="admin/index.html" class="footer-admin" id="footer-admin" target="_blank" rel="noopener" title="管理后台">
               <i class="ri-settings-4-fill" id="footer-admin-icon"></i><span class="footer-admin-text" id="footer-admin-text">后台管理</span>
             </a>
+            <a href="javascript:void(0)" class="footer-risk" id="footer-risk" title="风险声明">风险声明</a>
             <a href="https://github.com/zhheo/halo-theme-heolink" target="_blank" class="theme_info" id="footer-credit" title="Theme based on HeoLink">Based on HeoLink</a>
           </div>
         </div>
@@ -87,6 +88,11 @@
             <!-- 内容根节点(动态渲染) -->
             <div id="content-root"></div>
 
+            <!-- 手机端风险声明入口(桌面在侧栏底部,这里仅手机显示) -->
+            <div class="page-risk-wrap">
+              <a href="javascript:void(0)" class="page-risk" id="page-risk">风险声明</a>
+            </div>
+
           </div>
         </div>
       </div>
@@ -94,7 +100,7 @@
     </div>
   </section>
 
-  <script src="js/app.js?v=2026120725"></script>
+  <script src="js/app.js?v=2026120727"></script>
   <script src="js/ticker.js?v=2026120725"></script>
 </body>
 </html>

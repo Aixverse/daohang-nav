@@ -184,7 +184,7 @@ body.nav-collapsed .nav_list { width: 64px; max-width: 64px; min-width: 64px; }
 .banner-box a { display: block; }
 /* 单侧无图时,另一侧满宽 */
 .banner-box:only-child { max-width: 100%; }
-.banner-box:only-child img { aspect-ratio: 6 / 1; max-height: 260px; }
+.banner-box:only-child img { aspect-ratio: 4 / 1; max-height: none; }
 /* 轮播框:横向滑动 */
 .banner-box.carousel { overflow: hidden; }
 .banner-box-track {
@@ -1117,4 +1117,76 @@ span.site_info_group_desc {
     font-size: 19px;
     padding: 6px 8px;
   }
+}
+
+/* ---------- 风险声明:入口(桌面在侧栏底部,手机在内容最底部) ---------- */
+.footer-risk {
+  font-size: 12px;
+  line-height: 1;
+  color: var(--heo-secondtext);
+  text-decoration: none;
+  padding: 2px 8px;
+  border-radius: 6px;
+  transition: color .2s, background .2s;
+}
+.footer-risk:hover { color: var(--heo-theme); background: var(--heo-ahoverbg); }
+.page-risk-wrap { display: none; }
+@media screen and (max-width: 768px) {
+  .page-risk-wrap { display: block; text-align: center; padding: 20px 0 10px; }
+  .page-risk { font-size: 12px; color: var(--heo-secondtext); text-decoration: none; }
+  .page-risk:hover { color: var(--heo-theme); }
+}
+
+/* ---------- 风险声明弹窗(复用 tp-modal 遮罩/卡片,内容区自己滚) ---------- */
+.risk-modal {
+  max-width: 720px;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.risk-head { display: flex; align-items: center; gap: 10px; padding: 26px 24px 4px; }
+.risk-head i { font-size: 22px; color: var(--heo-theme); }
+.risk-head h3 { margin: 0; font-size: 19px; color: var(--heo-fontcolor); }
+.risk-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 6px 24px 18px;
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--heo-secondtext);
+  -webkit-overflow-scrolling: touch;
+}
+.risk-body p { margin: 0 0 10px; }
+.risk-body h4 { margin: 18px 0 6px; font-size: 15px; color: var(--heo-fontcolor); }
+.risk-body h4:first-child { margin-top: 4px; }
+.risk-body ul, .risk-body ol { margin: 0 0 10px; padding-left: 22px; }
+.risk-body li { margin: 4px 0; }
+.risk-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid var(--heo-gray-op);
+}
+.risk-dontshow { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--heo-secondtext); cursor: pointer; }
+.risk-dontshow input { width: 16px; height: 16px; accent-color: var(--heo-theme); }
+.risk-ok {
+  border: none;
+  cursor: pointer;
+  padding: 10px 22px;
+  border-radius: 10px;
+  background: var(--heo-theme);
+  color: #fff;
+  font-size: 14px;
+  transition: filter .2s;
+}
+.risk-ok:hover { filter: brightness(1.08); }
+@media screen and (max-width: 768px) {
+  .risk-modal { max-height: 92vh; border-radius: 20px 20px 0 0; }
+  .risk-head { padding: 20px 18px 2px; }
+  .risk-body { padding: 6px 18px 16px; }
+  .risk-foot { padding: 12px 18px 18px; }
 }

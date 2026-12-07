@@ -139,6 +139,7 @@
     if (typeof renderSiteInfo === 'function') renderSiteInfo();
     if (typeof renderFooterCredit === 'function') renderFooterCredit();
     if (typeof renderAdminLink === 'function') renderAdminLink();
+    if (typeof renderRiskEntry === 'function') renderRiskEntry();
   }
 
   // 优先向本地后台服务要改动;连不上再用 localStorage(直接双击 html 打开时)
@@ -1109,6 +1110,153 @@
     el.innerHTML = label;
   }
 
+  // ---------- 风险声明(可后台配置:入口文字 / 标题 / 正文 / 是否自动弹) ----------
+  var RISK_DEFAULT = {
+    enabled: true,
+    auto: true,
+    entry: '风险声明',
+    title: '风险声明',
+    body: [
+      '本网站仅提供 Web3 / DApp 信息聚合与导航服务，不构成任何投资建议、要约或收益承诺。',
+      '## 一、信息仅供参考',
+      '站内收录的项目介绍、链接、评分与行情数据来源于公开渠道或第三方接口，可能存在滞后、错误或遗漏。我们不对其准确性、完整性、时效性作出任何保证。',
+      '## 二、不构成投资建议',
+      '本网站不提供投资咨询、资产管理、交易撮合或代客理财服务。任何依据本站内容作出的决策，均由您自行判断并承担全部后果。',
+      '## 三、第三方风险自担',
+      '您通过本站跳转访问的 DApp、钱包、交易所均为独立第三方，其代码、合约、运营与资金安全与本网站无关。智能合约漏洞、项目方跑路、流动性枯竭、被钓鱼或被盗币等风险，需由您自行评估并承担。',
+      '## 四、私钥与资产安全',
+      '请务必自行保管助记词与私钥，不要向任何人透露，也不要授权来路不明的合约。本网站不会以任何形式索要您的私钥、助记词或验证码。',
+      '## 五、合规与地域限制',
+      '不同国家和地区对数字资产的法律规定存在差异。请确认您的使用行为符合所在地法律法规，因违规使用产生的责任由您自行承担。',
+      '## 六、链接与广告',
+      '站内部分链接可能包含推广合作内容，是否访问、是否参与完全由您自主决定。',
+      '继续访问或使用本网站，即表示您已阅读、理解并同意上述声明；如不同意，请立即停止使用。'
+    ].join('\n')
+  };
+  var RISK_SEEN_KEY = 'web3nav_risk_seen';
+
+  function riskCfg() {
+    var c = (D.info && D.info.risk) ? D.info.risk : {};
+    return {
+      enabled: typeof c.enabled === 'boolean' ? c.enabled : RISK_DEFAULT.enabled,
+      auto: typeof c.auto === 'boolean' ? c.auto : RISK_DEFAULT.auto,
+      entry: (c.entry || '').trim() || RISK_DEFAULT.entry,
+      title: (c.title || '').trim() || RISK_DEFAULT.title,
+      body: (typeof c.body === 'string' && c.body.trim()) ? c.body : RISK_DEFAULT.body
+    };
+  }
+
+  // 正文极简标记:空行分段、"## "小标题、"- "无序、"1. "有序
+  function riskBodyHtml(text) {
+    var lines = String(text || '').split(/\r?\n/);
+    var html = '', listTag = null;
+    function closeList() { if (listTag) { html += '</' + listTag + '>'; listTag = null; } }
+    lines.forEach(function (raw) {
+      var line = raw.replace(/\s+$/, ''), m;
+      if (!line.trim()) { closeList(); return; }
+      if ((m = line.match(/^\s*#{1,6}\s+(.*)$/))) {
+        closeList(); html += '<h4>' + esc(m[1]) + '</h4>'; return;
+      }
+      if ((m = line.match(/^\s*[-*·]\s+(.*)$/))) {
+        if (listTag !== 'ul') { closeList(); html += '<ul>'; listTag = 'ul'; }
+        html += '<li>' + esc(m[1]) + '</li>'; return;
+      }
+      if ((m = line.match(/^\s*\d+[.、)]\s+(.*)$/))) {
+        if (listTag !== 'ol') { closeList(); html += '<ol>'; listTag = 'ol'; }
+        html += '<li>' + esc(m[1]) + '</li>'; return;
+      }
+      closeList(); html += '<p>' + esc(line) + '</p>';
+    });
+    closeList();
+    return html;
+  }
+
+  // 内容指纹:改了标题或正文就算新版本,自动弹窗会再弹一次
+  function riskRev(cfg) {
+    var s = (cfg.title || '') + '|' + (cfg.body || ''), h = 0;
+    for (var i = 0; i < s.length; i++) { h = ((h << 5) - h + s.charCodeAt(i)) | 0; }
+    return String(h);
+  }
+
+  function renderRiskEntry() {
+    var cfg = riskCfg();
+    ['#footer-risk', '#page-risk'].forEach(function (sel) {
+      var el = $(sel);
+      if (!el) return;
+      el.style.display = cfg.enabled ? '' : 'none';
+      el.textContent = cfg.entry;
+      el.setAttribute('title', cfg.title);
+    });
+  }
+
+  function closeRiskModal() {
+    var mask = $('#risk-mask');
+    if (!mask) return;
+    mask.parentNode && mask.parentNode.removeChild(mask);
+    document.body.style.overflow = '';
+  }
+
+  function openRiskModal() {
+    var cfg = riskCfg();
+    if (!cfg.enabled) return;
+    closeRiskModal();
+    var mask = document.createElement('div');
+    mask.id = 'risk-mask';
+    mask.className = 'tp-modal-mask';
+    mask.innerHTML =
+      '<div class="tp-modal risk-modal" role="dialog" aria-modal="true" aria-label="' + esc(cfg.title) + '">' +
+        '<button class="tp-modal-close" id="risk-close" aria-label="关闭"><i class="ri-close-line"></i></button>' +
+        '<div class="risk-head"><i class="ri-shield-check-line"></i><h3>' + esc(cfg.title) + '</h3></div>' +
+        '<div class="risk-body">' + riskBodyHtml(cfg.body) + '</div>' +
+        '<div class="risk-foot">' +
+          '<label class="risk-dontshow"><input type="checkbox" id="risk-dontshow" /><span>不再提示</span></label>' +
+          '<button type="button" class="risk-ok" id="risk-ok">我已知悉</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(mask);
+    document.body.style.overflow = 'hidden';
+
+    var rev = riskRev(cfg);
+    function done() {
+      var noMore = $('#risk-dontshow');
+      if (noMore && noMore.checked) {
+        try { localStorage.setItem(RISK_SEEN_KEY, rev); } catch (e) {}
+      }
+      closeRiskModal();
+    }
+    $('#risk-ok').addEventListener('click', done);
+    $('#risk-close').addEventListener('click', function () {
+      // 点关闭也算看过,不然每次刷新都弹
+      try { localStorage.setItem(RISK_SEEN_KEY, rev); } catch (e) {}
+      closeRiskModal();
+    });
+    mask.addEventListener('click', function (e) {
+      if (e.target === mask) { try { localStorage.setItem(RISK_SEEN_KEY, rev); } catch (e2) {} closeRiskModal(); }
+    });
+    document.addEventListener('keydown', function esc2(e) {
+      if (e.key === 'Escape') { closeRiskModal(); document.removeEventListener('keydown', esc2); }
+    });
+  }
+
+  // 首次访问自动弹一次(内容改过会重新弹)
+  function maybeAutoRisk() {
+    var cfg = riskCfg();
+    if (!cfg.enabled || !cfg.auto) return;
+    var seen = null;
+    try { seen = localStorage.getItem(RISK_SEEN_KEY); } catch (e) {}
+    if (seen === riskRev(cfg)) return;
+    setTimeout(function () { openRiskModal(); }, 700);
+  }
+
+  function bindRisk() {
+    ['#footer-risk', '#page-risk'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) el.addEventListener('click', function (e) { e.preventDefault(); openRiskModal(); });
+    });
+    // 后台预览用:给首页地址加 ?risk=1 就强制打开
+    if (/[?&]risk=1\b/.test(location.search)) setTimeout(openRiskModal, 300);
+  }
+
   // ---------- 站点信息(Logo / 标题 / 描述,可后台配置) ----------
   function renderSiteInfo() {
     var info = D.info || {};
@@ -1185,6 +1333,9 @@
     renderSiteInfo();
     renderFooterCredit();
     renderAdminLink();
+    renderRiskEntry();
+    bindRisk();
+    maybeAutoRisk();
     bindSideNav();
     bindSearch();
     bindNavCollapse();
@@ -1210,6 +1361,7 @@
         renderSiteInfo();
         renderFooterCredit();
         renderAdminLink();
+        renderRiskEntry();
       }
     });
 

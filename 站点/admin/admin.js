@@ -145,7 +145,7 @@
   }
 
   // ---------- 视图切换 ----------
-  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', siteset: '站点设置', publish: '导出发布' };
+  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', siteset: '站点设置', risk: '风险声明', publish: '导出发布' };
   function switchView(name) {
     $$('.view').forEach(function (v) { v.classList.remove('active'); });
     var el = $('#view-' + name);
@@ -698,6 +698,62 @@
     toast('已恢复默认');
   }
 
+  // ---------- 风险声明(入口文字 / 弹窗标题 / 正文 / 自动弹) ----------
+  var RISK_DEFAULT_BODY = [
+    '本网站仅提供 Web3 / DApp 信息聚合与导航服务，不构成任何投资建议、要约或收益承诺。',
+    '## 一、信息仅供参考',
+    '站内收录的项目介绍、链接、评分与行情数据来源于公开渠道或第三方接口，可能存在滞后、错误或遗漏。我们不对其准确性、完整性、时效性作出任何保证。',
+    '## 二、不构成投资建议',
+    '本网站不提供投资咨询、资产管理、交易撮合或代客理财服务。任何依据本站内容作出的决策，均由您自行判断并承担全部后果。',
+    '## 三、第三方风险自担',
+    '您通过本站跳转访问的 DApp、钱包、交易所均为独立第三方，其代码、合约、运营与资金安全与本网站无关。智能合约漏洞、项目方跑路、流动性枯竭、被钓鱼或被盗币等风险，需由您自行评估并承担。',
+    '## 四、私钥与资产安全',
+    '请务必自行保管助记词与私钥，不要向任何人透露，也不要授权来路不明的合约。本网站不会以任何形式索要您的私钥、助记词或验证码。',
+    '## 五、合规与地域限制',
+    '不同国家和地区对数字资产的法律规定存在差异。请确认您的使用行为符合所在地法律法规，因违规使用产生的责任由您自行承担。',
+    '## 六、链接与广告',
+    '站内部分链接可能包含推广合作内容，是否访问、是否参与完全由您自主决定。',
+    '继续访问或使用本网站，即表示您已阅读、理解并同意上述声明；如不同意，请立即停止使用。'
+  ].join('\n');
+  var RISK_DEFAULTS = { enabled: true, auto: true, entry: '风险声明', title: '风险声明', body: RISK_DEFAULT_BODY };
+
+  function renderRiskForm() {
+    var c = (D.info && D.info.risk) ? D.info.risk : {};
+    $('#rk-enabled').checked = typeof c.enabled === 'boolean' ? c.enabled : RISK_DEFAULTS.enabled;
+    $('#rk-auto').checked = typeof c.auto === 'boolean' ? c.auto : RISK_DEFAULTS.auto;
+    $('#rk-entry').value = (c.entry || '').trim() || RISK_DEFAULTS.entry;
+    $('#rk-title').value = (c.title || '').trim() || RISK_DEFAULTS.title;
+    $('#rk-body').value = (typeof c.body === 'string' && c.body.trim()) ? c.body : RISK_DEFAULTS.body;
+  }
+  function submitRisk(silent) {
+    var body = $('#rk-body').value.trim();
+    var ov = loadOverrides();
+    if (!ov.info) ov.info = {};
+    ov.info.risk = {
+      enabled: $('#rk-enabled').checked,
+      auto: $('#rk-auto').checked,
+      entry: $('#rk-entry').value.trim() || RISK_DEFAULTS.entry,
+      title: $('#rk-title').value.trim() || RISK_DEFAULTS.title,
+      body: body || RISK_DEFAULTS.body
+    };
+    saveOverrides(ov);
+    refresh();
+    if (!silent) toast($('#rk-enabled').checked ? '风险声明已保存' : '已保存，入口已关闭');
+  }
+  function resetRisk() {
+    var ov = loadOverrides();
+    if (ov.info && ov.info.risk) delete ov.info.risk;
+    saveOverrides(ov);
+    refresh();
+    renderRiskForm();
+    toast('已恢复默认文案');
+  }
+  function previewRisk() {
+    submitRisk(true);
+    window.open('../index.html?risk=1', '_blank');
+    toast('已保存，正在新标签页预览');
+  }
+
   // ---------- 导出 ----------
   function exportDataJs() {
     var data = mergedData();
@@ -1000,6 +1056,9 @@
     $('#si-reset').addEventListener('click', resetSiteInfo);
     $('#admin-link-form').addEventListener('submit', function (e) { e.preventDefault(); submitAdminLink(); });
     $('#al-reset').addEventListener('click', resetAdminLink);
+    $('#risk-form').addEventListener('submit', function (e) { e.preventDefault(); submitRisk(); });
+    $('#rk-preview').addEventListener('click', previewRisk);
+    $('#rk-reset').addEventListener('click', resetRisk);
 
     // 导出
     $('#btn-export-data').addEventListener('click', exportDataJs);
@@ -1279,6 +1338,7 @@
     renderFooterForm();
     renderAdminForm();
     renderSiteForm();
+    renderRiskForm();
     renderBannerCfg();
     resetForm();
   }

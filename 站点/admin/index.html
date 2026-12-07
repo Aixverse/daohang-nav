@@ -7,7 +7,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../css/theme.css" />
   <link href="../css/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./admin.css?v=2026120724" />
+  <link rel="stylesheet" href="./admin.css?v=2026120727" />
 </head>
 <body>
   <div class="admin-shell">
@@ -32,6 +32,7 @@
         <a href="#dapps" class="nav-link" data-view="dapps"><i class="ri-apps-2-line"></i>网址管理</a>
         <a href="#add" class="nav-link" data-view="add"><i class="ri-add-circle-line"></i>添加 / 编辑</a>
         <a href="#siteset" class="nav-link" data-view="siteset"><i class="ri-settings-3-line"></i>站点设置</a>
+        <a href="#risk" class="nav-link" data-view="risk"><i class="ri-shield-check-line"></i>风险声明</a>
         <a href="#publish" class="nav-link" data-view="publish"><i class="ri-rocket-2-line"></i>导出发布</a>
       </nav>
       <div class="admin-side-foot">
@@ -325,6 +326,47 @@
           </div>
         </section>
 
+        <!-- 风险声明 -->
+        <section class="view" id="view-risk">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-shield-check-line"></i>风险声明
+              <span class="panel-tip">首页那个「风险声明」入口点开的弹窗内容。桌面端入口在左侧栏最底部，手机端在页面内容最底部。</span>
+            </div>
+            <div class="panel-body">
+              <form id="risk-form" class="form">
+                <div class="form-grid">
+                  <label class="field checkbox-field">
+                    <input type="checkbox" id="rk-enabled" />
+                    <span>显示「风险声明」入口（关掉后入口和弹窗都消失）</span>
+                  </label>
+                  <label class="field checkbox-field">
+                    <input type="checkbox" id="rk-auto" />
+                    <span>首次访问自动弹一次（标题或正文改过会重新弹）</span>
+                  </label>
+                  <label class="field">
+                    <span>入口文字</span>
+                    <input type="text" id="rk-entry" placeholder="风险声明" />
+                  </label>
+                  <label class="field">
+                    <span>弹窗标题</span>
+                    <input type="text" id="rk-title" placeholder="风险声明" />
+                  </label>
+                  <label class="field full">
+                    <span>正文（空行分段；行首「## 」= 小标题；「- 」= 无序列表；「1. 」= 有序列表）</span>
+                    <textarea id="rk-body" rows="18" placeholder="在这里写风险声明正文..."></textarea>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary btn">保存风险声明</button>
+                  <button type="button" class="btn btn-ghost" id="rk-preview">保存并预览</button>
+                  <button type="button" class="btn btn-ghost" id="rk-reset">恢复默认文案</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
         <!-- 导出发布 -->
         <section class="view" id="view-publish">
           <div class="panel">
@@ -417,6 +459,6 @@
   </div>
 
   <script src="../data/data.js"></script>
-  <script src="./admin.js?v=2026120724"></script>
+  <script src="./admin.js?v=2026120727"></script>
 </body>
 </html>
