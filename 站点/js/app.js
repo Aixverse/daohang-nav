@@ -726,10 +726,11 @@
   // 标签条两端渐隐：滑到哪一端，哪一端的渐隐就消失
   function updateMbarFade() {
     var bar = $('#mobile-nav-bar');
-    if (!bar) return;
+    var wrap = $('#mobile-nav-wrap');
+    if (!bar || !wrap) return;
     var max = bar.scrollWidth - bar.clientWidth;
-    bar.classList.toggle('fade-l', bar.scrollLeft > 4);
-    bar.classList.toggle('fade-r', max > 4 && bar.scrollLeft < max - 4);
+    wrap.classList.toggle('fade-l', bar.scrollLeft > 4);
+    wrap.classList.toggle('fade-r', max > 4 && bar.scrollLeft < max - 4);
   }
 
   // 电脑窄窗口：鼠标按住左右拖动；触屏走手机原生滑动

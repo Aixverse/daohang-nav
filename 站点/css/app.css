@@ -709,13 +709,13 @@ body.nav-collapsed .link_group_content {
 /* ==========================================================================
    移动端 TP 式适配(<768px):横向导航标签条 + 横向滑动卡片
    ========================================================================== */
-.mobile-nav-bar {
+.mobile-nav-wrap {
   display: none;
 }
 
 @media screen and (max-width: 767px) {
   /* 修复横向溢出:heolink_site 不再 flex 并排,垂直展开 */
-  .heolink_site { display: block; height: auto; overflow: hidden; }
+  .heolink_site { display: block; height: auto; overflow-x: clip; overflow-y: visible; }
   .heolink_site .nav_list { display: none; }           /* 移动端隐藏左侧栏 */
   .linkPage { width: 100%; }
   #web_content { width: 100%; }
@@ -725,7 +725,33 @@ body.nav-collapsed .link_group_content {
   .nav { display: flex; }
   .nav_site_name { flex: 1; }
 
-  /* 移动端横向导航标签条(TP mobile-dapp-store-nav) */
+  /* 移动端横向导航标签条(TP mobile-dapp-store-nav)：外层吸顶，内层横向滚动 */
+  .mobile-nav-wrap {
+    display: block;
+    position: -webkit-sticky;
+    position: sticky;
+    top: 60px;
+    z-index: 90;
+    margin-top: 60px;
+    background: var(--heo-background);
+    border-bottom: 1px solid var(--heo-card-border);
+  }
+  .mobile-nav-wrap::before,
+  .mobile-nav-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 30px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .18s;
+    z-index: 2;
+  }
+  .mobile-nav-wrap::before { left: 0; background: linear-gradient(90deg, var(--heo-background), transparent); }
+  .mobile-nav-wrap::after { right: 0; background: linear-gradient(270deg, var(--heo-background), transparent); }
+  .mobile-nav-wrap.fade-l::before { opacity: 1; }
+  .mobile-nav-wrap.fade-r::after { opacity: 1; }
   .mobile-nav-bar {
     display: flex;
     flex-wrap: nowrap;
@@ -735,30 +761,13 @@ body.nav-collapsed .link_group_content {
     padding: 0 16px;
     height: 44px;
     align-items: center;
-    border-bottom: 1px solid var(--heo-card-border);
     background: var(--heo-background);
-    position: sticky;
-    top: 60px;
-    z-index: 90;
+    cursor: grab;
   }
   .mobile-nav-bar::-webkit-scrollbar { display: none; }
   /* 电脑窄窗口下可用鼠标按住拖动 */
-  .mobile-nav-bar { cursor: grab; }
   .mobile-nav-bar.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
   .mobile-nav-bar.dragging .mnav-item { pointer-events: none; }
-  /* 两端渐隐：后面还有分类时，边缘淡出，提示可以继续划 */
-  .mobile-nav-bar.fade-r {
-    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
-    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%);
-  }
-  .mobile-nav-bar.fade-l {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30px, #000 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 30px, #000 100%);
-  }
-  .mobile-nav-bar.fade-l.fade-r {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 30px, #000 calc(100% - 30px), transparent 100%);
-  }
   .mobile-nav-bar .mnav-item {
     white-space: nowrap;
     display: flex;
@@ -1036,8 +1045,7 @@ span.site_info_group_desc {
 
 /* ---------- 手机端 ---------- */
 @media screen and (max-width: 768px) {
-  /* 顶部 fixed 导航不占文档流，把横条推下来，否则会盖住标题 */
-  .mobile-nav-bar { margin-top: 60px; }
+  /* 顶部 fixed 导航不占文档流，把横条推下来，否则会盖住标题(已由 .mobile-nav-wrap 承担) */
 
   /* 手机上整块信息区（"Web3 导航"标题 + 行情条）直接隐藏：
      顶栏已经显示站名，重复一遍纯占屏。行情条手机端不展示。 */
