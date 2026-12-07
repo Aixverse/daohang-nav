@@ -1,0 +1,18 @@
+# Cloudflare Pages 缓存策略
+# data.js 没带版本号，必须每次校验，否则后台发布完线上还是旧的
+
+/data/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/css/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+# 上传的图片文件名是随机串，可以长缓存
+/assets/*
+  Cache-Control: public, max-age=604800
