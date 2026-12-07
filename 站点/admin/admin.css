@@ -590,3 +590,18 @@ html[data-theme="dark"] .badge.warn { background: #3a2426; color: #f08b8b; }
 }
 .img-file { display: none; }
 .img-field-row .img-pick i { font-size: 15px; }
+
+/* 线上静态版提醒条 */
+.offline-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: rgba(255, 171, 0, .1);
+  border: 1px solid rgba(255, 171, 0, .35);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.offline-banner i { font-size: 18px; color: #ffab00; line-height: 1.4; }

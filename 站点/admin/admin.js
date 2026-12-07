@@ -1355,6 +1355,19 @@
     resetForm();
   }
 
+  // 线上静态版(没有 node 服务)时,顶部挂一条醒目的提醒,避免改完以为存上了
+  function showOfflineBanner() {
+    var c = document.querySelector('.admin-content');
+    if (!c || document.getElementById('offline-banner')) return;
+    var d = document.createElement('div');
+    d.id = 'offline-banner';
+    d.className = 'offline-banner';
+    d.innerHTML = '<i class="ri-cloud-off-line"></i><span>你现在打开的是<b>线上静态版</b>：这里的改动只存在当前浏览器里，不会同步到网站。要改内容请在<b>本地后台</b>（127.0.0.1:8900/admin/）改完点「一键发布」，再重新部署一次。</span>';
+    c.insertBefore(d, c.firstChild);
+    var tip = document.querySelector('.header-tip');
+    if (tip) tip.textContent = '线上只读版 · 请在本地后台修改';
+  }
+
   function init() {
     initTheme();
     bind();
@@ -1363,7 +1376,7 @@
     fetchOverrides().then(function (ok) {
       renderAll();
       if (ok) setSaveState('已连上本地后台');
-      else setSaveState('未连上后台服务（改动只存在浏览器）');
+      else { setSaveState('未连上后台服务（改动只存在浏览器）'); showOfflineBanner(); }
     });
   }
 
