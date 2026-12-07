@@ -530,42 +530,82 @@
     startBanner();
   }
 
-  // 热门页(首页)
+  // 热门页(首页) —— 严格按 TP 官网首页板块展示，不再铺全站 1671 条
   function renderHot() {
     var container = $('#content-root');
     var html = '';
     renderBannerSlot(true);
 
-    // 热门探索(内置热门 list,沿用 home_sections)
-    var hotList = sectionDapps('hot');
-    if (hotList.length) {
-      html += renderGroup('热门探索', 'ri-fire-fill', '汇聚 100+ 公链上的优质 DApp', hotList);
+    var HOME_LIMIT = 6; // 每个板块只露 6 个（3列×2行），点「查看全部」进分类页
+
+    // 把 home_sections 里的 dapp 对象映射回本地 D.dapps（保证收藏/详情/图标一致）
+    function localDapp(x) {
+      if (!x) return null;
+      var id = x.id != null ? String(x.id) : '';
+      var found = dappById[id];
+      if (found) return found;
+      // home_sections 内嵌的对象缺分类字段时，用内嵌对象补齐
+      var d = JSON.parse(JSON.stringify(x));
+      if (d.sections == null) d.sections = [];
+      if (d.tags == null) d.tags = [];
+      if (d.sort == null) d.sort = 1e9;
+      return d;
     }
 
-    // 其余板块按 sections 顺序展示(与左侧导航顺序一致,后台拖拽排序即生效)
-    // 每个区块链/非区块链板块直接取其归属 dapps,按 sort 排序
-    orderedSections().forEach(function (s) {
-      var sid = String(s.id);
-      // 跳过收藏、热门(已单独渲染)、以及 AI 工具(避免与热门探索重复)
-      if (sid === 'collect' || sid === 'hot') return;
-      if (sid === 'ai' && s.title && s.title.indexOf('AI') >= 0) return;
-      var list = sectionDapps(sid);
-      if (!list.length) return;
-      html += renderGroup(s.title, s.icon || 'ri-apps-2-line', '共 ' + list.length + ' 个应用', list);
-    });
+    (D.home_sections || []).forEach(function (s, idx) {
+      var dt = s.dt != null ? s.dt : s.display_type;
+      var disp = s.disp != null ? s.disp : s.display_type;
 
-    // 最新资讯
-    (D.home_sections || []).forEach(function (s) {
-      if (s.disp === 1 && arr(s.infos).length) html += renderNews(s.infos);
+      // 资讯块
+      if ((dt === 1 || disp === 1) && arr(s.infos).length) {
+        html += renderNews(s.infos);
+        return;
+      }
+      // banner 块（已在顶部独立槽位渲染，这里跳过）
+      if (dt === 2 || disp === 5) return;
+      // 首块（热门推荐，无标题）
+      if (idx === 0 || (!s.t && !s.title && !dt)) {
+        var first = arr(s.dapps).map(localDapp).filter(Boolean).slice(0, HOME_LIMIT);
+        if (first.length) html += renderGroup('热门推荐', 'ri-fire-fill', '汇聚 100+ 公链上的优质 DApp', first);
+        return;
+      }
+      // 主题板块
+      var title = s.t || s.title || '';
+      var desc = s.c || s.content || '';
+      var full = arr(s.dapps).map(localDapp).filter(Boolean);
+      if (!full.length) return;
+      var list = full.slice(0, HOME_LIMIT);
+      var more = full.length > HOME_LIMIT
+        ? '<a class="group-more" href="javascript:void(0)" data-more="' + esc(title) + '" data-more-ids="' + esc(full.map(function (d) { return d.id; }).join(',')) + '">查看全部 ' + full.length + ' 个 →</a>'
+        : '';
+      html += renderGroup(title, 'ri-apps-2-line', desc, list, more);
     });
-
-    // 若 sections 无内容,回退到「热门」板块的 dapps
-    if (!html) {
-      var hd = sectionDapps('hot');
-      if (hd.length) html = renderGroup('热门', 'ri-fire-fill', '共 ' + hd.length + ' 个应用', hd);
-    }
 
     container.innerHTML = html || '<div class="empty-state"><i class="ri-inbox-line"></i><p>暂无内容</p></div>';
+    bindCardEvents();
+    // 「查看全部」：跳到该板块的完整列表（用板块内所有 id 精确筛选）
+    Array.prototype.forEach.call(container.querySelectorAll('[data-more]'), function (a) {
+      a.addEventListener('click', function () {
+        var ids = a.getAttribute('data-more-ids') || '';
+        window.__homeMoreIds = ids ? ids.split(',').filter(Boolean) : null;
+        currentFilter = '__homeMore';
+        renderFiltered();
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+
+  // 首页「查看全部」专用视图：按板内 id 展示完整列表
+  function renderHomeMore() {
+    var ids = window.__homeMoreIds || [];
+    var idset = {};
+    ids.forEach(function (id) { idset[id] = 1; });
+    var list = (D.dapps || []).filter(function (d) { return idset[String(d.id)]; });
+    renderBannerSlot(false);
+    var container = $('#content-root');
+    container.innerHTML = list.length
+      ? renderGroup('板块全部应用', 'ri-apps-2-line', '共 ' + list.length + ' 个应用', list)
+      : '<div class="empty-state"><i class="ri-inbox-line"></i><p>暂无内容</p></div>';
     bindCardEvents();
   }
 
@@ -595,13 +635,16 @@
   function renderFiltered() {
     if (currentFilter === 'hot') { renderHot(); return; }
     if (currentFilter === 'collect') { renderCollect(); return; }
+    if (currentFilter === '__homeMore') { renderHomeMore(); return; }
     renderSection(currentFilter);
   }
 
   // ---------- 左侧导航(板块驱动,sections 顺序 = 顺序) ----------
   // 返回有序 sections(收藏强制置顶 → 热门 → 其余按 sort)
   function orderedSections() {
-    var sorted = (D.sections || []).slice().sort(function (a, b) {
+    // 隐藏的板块（如「新品」=上个 AI 误加的全站分类）不进导航，数据仍保留
+    var visible = (D.sections || []).filter(function (s) { return !s.hidden; });
+    var sorted = visible.slice().sort(function (a, b) {
       var oa = a.sort == null ? 1e9 : a.sort;
       var ob = b.sort == null ? 1e9 : b.sort;
       return oa - ob;

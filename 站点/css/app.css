@@ -211,16 +211,23 @@ body.nav-collapsed .nav_list { width: 64px; max-width: 64px; min-width: 64px; }
 .link_group_title_content i { font-size: 20px; color: var(--heo-theme); }
 .link_group_title { font-size: 20px; font-weight: 700; }
 .link_group_desc { font-size: 13px; color: var(--heo-secondtext); margin-top: 4px; }
+.group-more { color: var(--heo-main); font-size: 13px; text-decoration: none; white-space: nowrap; }
+.group-more:hover { text-decoration: underline; }
 
 /* ---------- 卡片(严格对齐 TP .dapp-item) ---------- */
-/* 网格容器:3 列,gap 16px(展开) */
+/* 网格容器:展开 3 列 / 收起 4 列
+   用 minmax(0,1fr) 让列宽可收缩,min-width:0 防止卡片内容把列撑破,
+   这样收起侧栏时第 4 张卡片能完整显示,不会被挤出边界裁掉。 */
 .link_group_content {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
 }
 body.nav-collapsed .link_group_content {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .dapp-item {
@@ -672,17 +679,13 @@ body.nav-collapsed .link_group_content {
 .nf-empty { padding: 16px; text-align: center; color: var(--heo-secondtext); font-size: 13px; }
 
 /* ---------- 响应式 ---------- */
-@media screen and (max-width: 1500px) {
-  .link_group_content { grid-template-columns: repeat(3, 1fr); }
-  body.nav-collapsed .link_group_content { grid-template-columns: repeat(4, 1fr); }
-}
 @media screen and (max-width: 1200px) {
-  .link_group_content { grid-template-columns: repeat(2, 1fr); }
-  body.nav-collapsed .link_group_content { grid-template-columns: repeat(3, 1fr); }
+  .link_group_content { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.nav-collapsed .link_group_content { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media screen and (max-width: 766px) {
-  .link_group_content { grid-template-columns: repeat(2, 1fr); }
-  body.nav-collapsed .link_group_content { grid-template-columns: repeat(2, 1fr); }
+  .link_group_content,
+  body.nav-collapsed .link_group_content { grid-template-columns: repeat(1, minmax(0, 1fr)); }
   .tp-modal { max-width: 100%; }
   .tp-modal-header, .tp-modal-body { padding-left: 18px; padding-right: 18px; }
   .banner-box img { height: 140px; }
