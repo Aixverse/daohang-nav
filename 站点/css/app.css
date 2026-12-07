@@ -1026,12 +1026,38 @@ span.site_info_group_desc {
 }
 
 /* ---------- 主题切换按钮：桌面放侧栏底部，手机放顶栏 ---------- */
+/* 侧栏底部固定：分类再多也只会滚动中间那列，底部工具区始终贴在栏底 */
+.footer {
+  flex-shrink: 0;
+  margin-top: auto;
+}
+
+/* 侧栏底部：太阳在上，「图标 + 文字」在下，两者留距离防误触 */
 .footer_console {
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+/* 后台入口：整块可点，文字由后台配置 */
+.footer-admin {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
   gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--heo-secondtext);
+  text-decoration: none;
+  transition: background .2s, color .2s;
+}
+.footer-admin i { font-size: 16px; }
+.footer-admin:hover {
+  background: var(--heo-ahoverbg);
+  color: var(--heo-fontcolor);
 }
 .footer-theme-btn,
 .nav-theme-btn {

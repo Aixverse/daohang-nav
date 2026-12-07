@@ -99,7 +99,7 @@
     // banners / news / info 整体覆盖
     if (Array.isArray(ov.banners)) out.banners = ov.banners;
     if (Array.isArray(ov.news)) out.news = ov.news;
-    if (ov.info) out.info = ov.info;
+    if (ov.info) out.info = Object.assign({}, out.info || {}, ov.info);
     // 后台指定的每板块置顶（前10名）
     if (ov.topPicks) out.topPicks = ov.topPicks;
     // 新增的纯自定义 dapp(id 前缀 'custom-')放到 dapps 里(ov.dapps 已含,上面已合并)
@@ -137,6 +137,7 @@
     if (typeof renderSideNav === 'function') renderSideNav();
     if (typeof renderFiltered === 'function') renderFiltered();
     if (typeof renderFooterCredit === 'function') renderFooterCredit();
+    if (typeof renderAdminLink === 'function') renderAdminLink();
   }
 
   // 优先向本地后台服务要改动;连不上再用 localStorage(直接双击 html 打开时)
@@ -1052,6 +1053,30 @@
     el.innerHTML = label;
   }
 
+  // ---------- 侧栏底部后台入口(可后台配置:图标/文字/链接) ----------
+  function renderAdminLink() {
+    var el = $('#footer-admin');
+    if (!el) return;
+    var cfg = (D.info && D.info.admin) ? D.info.admin : {};
+    var configured = !!(D.info && D.info.admin);
+    var text = typeof cfg.text === 'string' ? cfg.text.trim() : '后台管理';
+
+    // 后台显式把文字清空 = 不显示这个入口(但导航栏里的后台照旧能进)
+    if (configured && !text) { el.style.display = 'none'; return; }
+
+    var iconEl = $('#footer-admin-icon');
+    if (iconEl) iconEl.className = cfg.icon || 'ri-settings-4-fill';
+
+    var textEl = $('#footer-admin-text');
+    if (textEl) textEl.textContent = text;
+
+    el.style.display = '';
+    el.setAttribute('href', cfg.url || 'admin/index.html');
+    el.setAttribute('title', cfg.title || text || '管理后台');
+    el.setAttribute('target', '_blank');
+    el.setAttribute('rel', 'noopener');
+  }
+
   // ---------- 初始化 ----------
   function init() {
     initTheme();
@@ -1059,6 +1084,7 @@
     initNavCollapse();
     renderFiltered();
     renderFooterCredit();
+    renderAdminLink();
     bindSideNav();
     bindSearch();
     bindNavCollapse();
@@ -1081,6 +1107,8 @@
         (D.dapps || []).forEach(function (d) { dappById[String(d.id)] = d; });
         renderSideNav();
         renderFiltered();
+        renderFooterCredit();
+        renderAdminLink();
       }
     });
 

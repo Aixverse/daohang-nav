@@ -32,6 +32,7 @@
         <a href="#dapps" class="nav-link" data-view="dapps"><i class="ri-apps-2-line"></i>网址管理</a>
         <a href="#add" class="nav-link" data-view="add"><i class="ri-add-circle-line"></i>添加 / 编辑</a>
         <a href="#banners" class="nav-link" data-view="banners"><i class="ri-image-2-line"></i>Banner 管理</a>
+        <a href="#siteset" class="nav-link" data-view="siteset"><i class="ri-settings-3-line"></i>站点设置</a>
         <a href="#publish" class="nav-link" data-view="publish"><i class="ri-rocket-2-line"></i>导出发布</a>
       </nav>
       <div class="admin-side-foot">
@@ -248,6 +249,42 @@
                 </div>
                 <div class="form-actions">
                   <button type="submit" class="btn-primary btn">保存页脚</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 站点设置 -->
+        <section class="view" id="view-siteset">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-settings-3-line"></i>侧栏底部「后台入口」
+              <span class="panel-tip">首页左侧栏最底部,太阳图标下方那个按钮;点它就跳到这里。</span>
+            </div>
+            <div class="panel-body">
+              <form id="admin-link-form" class="form">
+                <div class="form-grid">
+                  <label class="field">
+                    <span>图标(remixicon 类名)</span>
+                    <input type="text" id="al-icon" placeholder="ri-settings-4-fill" />
+                  </label>
+                  <label class="field">
+                    <span>文字(留空则隐藏这个入口)</span>
+                    <input type="text" id="al-text" placeholder="后台管理" />
+                  </label>
+                  <label class="field full">
+                    <span>跳转链接</span>
+                    <input type="text" id="al-url" placeholder="admin/index.html 或 https://..." />
+                  </label>
+                  <label class="field full">
+                    <span>悬停提示(选填)</span>
+                    <input type="text" id="al-title" placeholder="管理后台" />
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn-primary btn">保存</button>
+                  <button type="button" class="btn btn-ghost" id="al-reset">恢复默认</button>
                 </div>
               </form>
             </div>

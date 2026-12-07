@@ -95,7 +95,7 @@
     if (Array.isArray(ov.banners)) out.banners = ov.banners;
     if (Array.isArray(ov.news)) out.news = ov.news;
     if (Array.isArray(ov.home_sections)) out.home_sections = JSON.parse(JSON.stringify(ov.home_sections));
-    if (ov.info) out.info = ov.info;
+    if (ov.info) out.info = Object.assign({}, out.info || {}, ov.info);
     if (ov.topPicks) out.topPicks = ov.topPicks;
     return out;
   }
@@ -145,7 +145,7 @@
   }
 
   // ---------- 视图切换 ----------
-  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', banners: 'Banner 管理', publish: '导出发布' };
+  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', banners: 'Banner 管理', siteset: '站点设置', publish: '导出发布' };
   function switchView(name) {
     $$('.view').forEach(function (v) { v.classList.remove('active'); });
     var el = $('#view-' + name);
@@ -578,6 +578,39 @@
     toast('页脚已保存');
   }
 
+  // ---------- 侧栏底部后台入口 ----------
+  var ADMIN_LINK_DEFAULT = { icon: 'ri-settings-4-fill', text: '后台管理', url: 'admin/index.html' };
+  function renderAdminForm() {
+    var info = (D.info && D.info.admin) ? D.info.admin : {};
+    $('#al-icon').value = info.icon || ADMIN_LINK_DEFAULT.icon;
+    $('#al-text').value = (typeof info.text === 'string' && info.text !== '') ? info.text : ADMIN_LINK_DEFAULT.text;
+    $('#al-url').value = info.url || ADMIN_LINK_DEFAULT.url;
+    $('#al-title').value = info.title || '';
+  }
+  function submitAdminLink() {
+    var ov = loadOverrides();
+    if (!ov.info) ov.info = {};
+    var text = $('#al-text').value.trim();
+    ov.info.admin = {
+      icon: $('#al-icon').value.trim() || ADMIN_LINK_DEFAULT.icon,
+      text: text,
+      url: $('#al-url').value.trim() || ADMIN_LINK_DEFAULT.url,
+      title: $('#al-title').value.trim()
+    };
+    saveOverrides(ov);
+    refresh();
+    renderAdminForm();
+    toast(text ? '后台入口已保存' : '已隐藏后台入口（文字留空）');
+  }
+  function resetAdminLink() {
+    var ov = loadOverrides();
+    if (ov.info && ov.info.admin) delete ov.info.admin;
+    saveOverrides(ov);
+    refresh();
+    renderAdminForm();
+    toast('已恢复默认');
+  }
+
   // ---------- 导出 ----------
   function exportDataJs() {
     var data = mergedData();
@@ -833,6 +866,8 @@
 
     // 页脚
     $('#footer-form').addEventListener('submit', function (e) { e.preventDefault(); submitFooter(); });
+    $('#admin-link-form').addEventListener('submit', function (e) { e.preventDefault(); submitAdminLink(); });
+    $('#al-reset').addEventListener('click', resetAdminLink);
 
     // 导出
     $('#btn-export-data').addEventListener('click', exportDataJs);
@@ -1110,6 +1145,7 @@
     renderDapps();
     renderBanners();
     renderFooterForm();
+    renderAdminForm();
     resetForm();
   }
 
