@@ -28,6 +28,7 @@
       <nav class="admin-nav">
         <a href="#dashboard" class="nav-link active" data-view="dashboard"><i class="ri-dashboard-3-line"></i>概览</a>
         <a href="#sections" class="nav-link" data-view="sections"><i class="ri-price-tag-3-line"></i>板块管理</a>
+        <a href="#toppicks" class="nav-link" data-view="toppicks"><i class="ri-star-smile-line"></i>置顶管理</a>
         <a href="#dapps" class="nav-link" data-view="dapps"><i class="ri-apps-2-line"></i>网址管理</a>
         <a href="#add" class="nav-link" data-view="add"><i class="ri-add-circle-line"></i>添加 / 编辑</a>
         <a href="#banners" class="nav-link" data-view="banners"><i class="ri-image-2-line"></i>Banner 管理</a>
@@ -81,6 +82,21 @@
             <div class="toolbar" style="border-top:1px solid var(--admin-border)">
               <button class="btn btn-primary" id="btn-section-add"><i class="ri-add-line"></i>新增板块</button>
             </div>
+          </div>
+        </section>
+
+        <!-- 置顶管理 -->
+        <section class="view" id="view-toppicks">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-star-smile-line"></i>板块置顶（每个板块前 10 名）
+              <span class="panel-tip">在这里指定每个板块首页/分类页最前面显示的网址，最多 10 个。选中的会排在最前，其余按 TP 官网顺序排。</span>
+            </div>
+            <div class="toolbar">
+              <select id="top-section" style="min-width:200px"><option value="">选择板块</option></select>
+              <button class="btn btn-primary" id="top-add"><i class="ri-add-line"></i>添加置顶</button>
+            </div>
+            <div class="panel-body" id="top-list"><p style="color:var(--admin-sub)">请先选择一个板块。</p></div>
           </div>
         </section>
 

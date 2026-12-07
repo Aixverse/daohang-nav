@@ -465,3 +465,41 @@ html[data-theme="dark"] .badge.warn { background: #3a2426; color: #f08b8b; }
   .admin-mobile-topbar { display: none; }
   .admin-menu-mask { display: none; }
 }
+/* ===== 置顶管理 ===== */
+.top-picks-head { padding: 8px 0 14px; color: var(--admin-sub); font-size: 13px; }
+.top-picks-head b { color: var(--admin-text); }
+.top-pick-list { display: flex; flex-direction: column; gap: 8px; }
+.top-pick-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border: 1px solid var(--admin-border);
+  border-radius: 8px; background: var(--admin-hover);
+}
+.top-rank {
+  flex: 0 0 26px; height: 26px; line-height: 26px; text-align: center;
+  border-radius: 50%; background: var(--admin-primary, #5b7cfa); color: #fff;
+  font-size: 12px; font-weight: 700;
+}
+.top-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-ops { display: flex; gap: 4px; }
+.top-ops button {
+  border: none; background: transparent; color: var(--admin-sub);
+  cursor: pointer; padding: 4px 6px; border-radius: 5px; font-size: 16px;
+}
+.top-ops button:hover:not(:disabled) { background: var(--admin-border); color: var(--admin-text); }
+.top-ops button:disabled { opacity: .3; cursor: default; }
+.top-cand-search {
+  width: 100%; box-sizing: border-box; padding: 9px 12px; margin-bottom: 12px;
+  border: 1px solid var(--admin-border); border-radius: 8px;
+  background: var(--admin-hover); color: var(--admin-text); font-size: 14px;
+}
+.top-cand-list { display: flex; flex-direction: column; gap: 4px; }
+.top-cand {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-bottom: 1px solid var(--admin-border); font-size: 13px;
+}
+.top-cand span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-cand button {
+  border: 1px solid var(--admin-primary, #5b7cfa); color: var(--admin-primary, #5b7cfa);
+  background: transparent; border-radius: 5px; padding: 3px 10px; cursor: pointer; font-size: 12px;
+}
+.top-cand button:hover { background: var(--admin-primary, #5b7cfa); color: #fff; }

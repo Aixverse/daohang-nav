@@ -96,6 +96,8 @@
     if (Array.isArray(ov.banners)) out.banners = ov.banners;
     if (Array.isArray(ov.news)) out.news = ov.news;
     if (ov.info) out.info = ov.info;
+    // 后台指定的每板块置顶（前10名）
+    if (ov.topPicks) out.topPicks = ov.topPicks;
     // 新增的纯自定义 dapp(id 前缀 'custom-')放到 dapps 里(ov.dapps 已含,上面已合并)
     return out;
   }
@@ -312,8 +314,10 @@
     return (
       '<div class="link_group">' +
         '<div class="link_group_title_content">' +
-          '<i class="ri-newspaper-fill"></i>' +
-          '<h2 class="link_group_title">最新资讯</h2>' +
+          '<div class="link_group_title_left">' +
+            '<i class="ri-newspaper-fill"></i>' +
+            '<h2 class="link_group_title">最新资讯</h2>' +
+          '</div>' +
         '</div>' +
         '<div class="news-grid">' + items + '</div>' +
       '</div>'
@@ -412,11 +416,33 @@
   function isGeneralSection(id) { var s = section(id); return !!(s && s.type === 'general'); }
 
   // 取某个板块下的 dapps
+  // 排序优先级：后台指定的置顶(topPicks) > TP官网真实顺序(sectionOrders) > 原 sort
   function sectionDapps(sid) {
     var key = String(sid);
-    return sortBySort((D.dapps || []).filter(function (d) {
+    var list = (D.dapps || []).filter(function (d) {
       return (d.sections || []).some(function (s) { return String(s) === key; });
-    }));
+    });
+    var byId = {};
+    list.forEach(function (d) { byId[String(d.id)] = d; });
+
+    var result = [];
+    var used = {};
+
+    // 1) 后台指定的置顶（最多10个），按指定顺序排在最前
+    var picks = (((D.topPicks || {})[key]) || []).map(String);
+    picks.forEach(function (id) {
+      if (byId[id] && !used[id]) { result.push(byId[id]); used[id] = 1; }
+    });
+
+    // 2) TP 官网该分类的真实顺序
+    var order = ((D.sectionOrders || {})[key] || []).map(String);
+    order.forEach(function (id) {
+      if (byId[id] && !used[id]) { result.push(byId[id]); used[id] = 1; }
+    });
+
+    // 3) 其余（TP已下架/本地自定义）按原 sort 追加，一个不丢
+    list.forEach(function (d) { if (!used[String(d.id)]) result.push(d); });
+    return result;
   }
 
   function filterBySearch(list) {
@@ -536,7 +562,7 @@
     var html = '';
     renderBannerSlot(true);
 
-    var HOME_LIMIT = 6; // 每个板块只露 6 个（3列×2行），点「查看全部」进分类页
+    // 每个板块全部展开（板块本身只有几个，不截断；不做「查看全部」——进去后没有返回键，体验差）
 
     // 把 home_sections 里的 dapp 对象映射回本地 D.dapps（保证收藏/详情/图标一致）
     function localDapp(x) {
@@ -565,20 +591,16 @@
       if (dt === 2 || disp === 5) return;
       // 首块（热门推荐，无标题）
       if (idx === 0 || (!s.t && !s.title && !dt)) {
-        var first = arr(s.dapps).map(localDapp).filter(Boolean).slice(0, HOME_LIMIT);
+        var first = arr(s.dapps).map(localDapp).filter(Boolean);
         if (first.length) html += renderGroup('热门推荐', 'ri-fire-fill', '汇聚 100+ 公链上的优质 DApp', first);
         return;
       }
-      // 主题板块
+      // 主题板块：全部展开，不截断、不加「查看全部」
       var title = s.t || s.title || '';
       var desc = s.c || s.content || '';
       var full = arr(s.dapps).map(localDapp).filter(Boolean);
       if (!full.length) return;
-      var list = full.slice(0, HOME_LIMIT);
-      var more = full.length > HOME_LIMIT
-        ? '<a class="group-more" href="javascript:void(0)" data-more="' + esc(title) + '" data-more-ids="' + esc(full.map(function (d) { return d.id; }).join(',')) + '">查看全部 ' + full.length + ' 个 →</a>'
-        : '';
-      html += renderGroup(title, 'ri-apps-2-line', desc, list, more);
+      html += renderGroup(title, 'ri-apps-2-line', desc, full);
     });
 
     container.innerHTML = html || '<div class="empty-state"><i class="ri-inbox-line"></i><p>暂无内容</p></div>';
