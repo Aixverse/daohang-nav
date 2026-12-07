@@ -59,6 +59,35 @@ for (const d of noTp) {
 
 body.dapps = uniq;
 
+// 4) 首页分组里也内嵌了一份卡片副本，同样要清洗（否则点了不跳）
+let groupRemoved = 0;
+const hs = Array.isArray(body.home_sections) ? body.home_sections : [];
+for (const h of hs) {
+  const list = Array.isArray(h.dapps) ? h.dapps : null;
+  if (!list) continue;
+  const before2 = list.length;
+  const cleaned = [];
+  const seen2 = new Set();
+  for (const d of list) {
+    const u = String(d.url || '').trim();
+    if (/^tp:\/\//i.test(u)) continue;
+    if (u && !/^[a-z][a-z0-9+.-]*:\/\//i.test(u) && /^[\w.-]+\.[a-z]{2,}([/?#].*)?$/i.test(u)) {
+      d.url = 'https://' + u;
+    }
+    const k = String(d.title || '').trim() + '|' + String(d.url || '').trim().replace(/\/+$/, '');
+    if (seen2.has(k)) continue;
+    seen2.add(k);
+    cleaned.push(d);
+  }
+  h.dapps = cleaned;
+  // 一组里八成以上都是死链（比如「收益专区」9 张里 8 张是 tp://），整组撤掉，别留一张孤零零的
+  if (before2 > 0 && cleaned.length < before2 * 0.3) {
+    h._drop = true;
+    groupRemoved++;
+  }
+}
+body.home_sections = hs.filter((h) => !h._drop);
+
 const out = useBase
   ? JSON.stringify(body, null, 2)
   : head + JSON.stringify(body) + tail;
@@ -67,3 +96,4 @@ fs.writeFileSync(FILE, out, 'utf8');
 console.log('文件: ' + path.relative(ROOT, FILE));
 console.log('  网址: ' + before + ' → ' + uniq.length + '（去掉 ' + (before - uniq.length) + ' 条）');
 console.log('  补全 https:// 的: ' + fixedUrl);
+console.log('  首页分组: 撤掉 ' + groupRemoved + ' 个（组内八成以上是死链）');
