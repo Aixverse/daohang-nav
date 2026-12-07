@@ -7,7 +7,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../css/theme.css" />
   <link href="../css/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./admin.css?v=2026120727" />
+  <link rel="stylesheet" href="./admin.css?v=2026120728" />
 </head>
 <body>
   <div class="admin-shell">
@@ -331,9 +331,12 @@
           <div class="panel">
             <div class="panel-title">
               <i class="ri-shield-check-line"></i>风险声明
-              <span class="panel-tip">首页那个「风险声明」入口点开的弹窗内容。桌面端入口在左侧栏最底部，手机端在页面内容最底部。</span>
+              <span class="panel-tip">入口 + 详情弹窗勾选框，都在这里改</span>
             </div>
             <div class="panel-body">
+              <div class="explain" style="margin-bottom:16px">
+                <p>这一页同时管两个地方：① 首页「风险声明」入口点开的弹窗（桌面入口在左侧栏最底部，手机在页面内容最底部）；② DApp 详情弹窗里那个「我已阅读并同意《风险声明》」勾选框——勾选框的文字和点开后看到的正文，都在下面改。</p>
+              </div>
               <form id="risk-form" class="form">
                 <div class="form-grid">
                   <label class="field checkbox-field">
@@ -351,6 +354,18 @@
                   <label class="field">
                     <span>弹窗标题</span>
                     <input type="text" id="rk-title" placeholder="风险声明" />
+                  </label>
+                  <label class="field">
+                    <span>详情弹窗勾选文案</span>
+                    <input type="text" id="rk-gate-prefix" placeholder="我已阅读并同意" />
+                  </label>
+                  <label class="field">
+                    <span>勾选框里的声明名（自动加书名号）</span>
+                    <input type="text" id="rk-gate-link" placeholder="风险声明" />
+                  </label>
+                  <label class="field">
+                    <span>「不再提示」那一行的文案</span>
+                    <input type="text" id="rk-gate-noagain" placeholder="不再进行提示" />
                   </label>
                   <label class="field full">
                     <span>正文（空行分段；行首「## 」= 小标题；「- 」= 无序列表；「1. 」= 有序列表）</span>
@@ -459,6 +474,6 @@
   </div>
 
   <script src="../data/data.js"></script>
-  <script src="./admin.js?v=2026120727"></script>
+  <script src="./admin.js?v=2026120728"></script>
 </body>
 </html>

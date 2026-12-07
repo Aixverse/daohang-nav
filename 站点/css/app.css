@@ -1184,9 +1184,11 @@ span.site_info_group_desc {
   transition: filter .2s;
 }
 .risk-ok:hover { filter: brightness(1.08); }
+/* 侧栏收起成图标条时,没有图标的文字入口一并隐藏,避免溢出 */
+body.nav-collapsed .footer-risk { display: none; }
 @media screen and (max-width: 768px) {
-  .risk-modal { max-height: 92vh; border-radius: 20px 20px 0 0; }
+  .risk-modal { width: 100%; max-width: 100%; max-height: 92vh; border-radius: 20px 20px 0 0; }
   .risk-head { padding: 20px 18px 2px; }
   .risk-body { padding: 6px 18px 16px; }
-  .risk-foot { padding: 12px 18px 18px; }
+  .risk-foot { padding: 12px 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
 }

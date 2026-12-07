@@ -917,13 +917,14 @@
     var desc = dapp.desc || '';
     var longDesc = desc.length > 120;
 
-    // 风险提示:网址级 > 板块级(dapp.risk on/off/inherit)
-    var showRisk = riskFor(dapp);
+    // 风险提示:网址级 > 板块级(dapp.risk on/off/inherit);用户勾过「不再进行提示」就整体跳过
+    var rcfg = riskCfg();
+    var showRisk = riskFor(dapp) && !isRiskNoAgain();
     var riskSection = showRisk ?
       '<div class="tp-modal-section has-risk">' +
         '<div class="risk-box">' +
-          '<label class="risk-check"><input type="checkbox" class="risk-agree" />我已阅读并同意 <a class="risk-link" href="javascript:void(0)">《风险声明》</a></label>' +
-          '<label class="risk-noagain"><input type="checkbox" class="risk-noagain-check" />不再进行提示</label>' +
+          '<label class="risk-check"><input type="checkbox" class="risk-agree" />' + esc(rcfg.gate_prefix) + ' <a class="risk-link" href="javascript:void(0)">《' + esc(rcfg.gate_link) + '》</a></label>' +
+          '<label class="risk-noagain"><input type="checkbox" class="risk-noagain-check" />' + esc(rcfg.gate_noagain) + '</label>' +
         '</div>' +
       '</div>' : '';
 
@@ -964,23 +965,25 @@
     $('.tp-modal-close', mask).addEventListener('click', function () { closeModal(); });
     mask.addEventListener('click', function (e) { if (e.target === mask) closeModal(); });
 
-    // 风险勾选 → 启用进入按钮
-    if (showRisk) {
-      var agree = $('.risk-agree', mask);
-      var openBtn = $('[data-open]', mask);
-      agree.addEventListener('change', function () {
-        openBtn.disabled = !agree.checked;
-      });
-    } else {
-      var ob = $('[data-open]', mask);
-      ob.addEventListener('click', function () {
+    // 风险勾选 → 启用进入按钮;进入统一走一个口子(否则勾完点进入没反应)
+    var agree = $('.risk-agree', mask);
+    var noAgainChk = $('.risk-noagain-check', mask);
+    var openBtn = $('[data-open]', mask);
+    if (showRisk && agree && openBtn) {
+      agree.addEventListener('change', function () { openBtn.disabled = !agree.checked; });
+    }
+    if (openBtn) {
+      openBtn.addEventListener('click', function () {
+        if (showRisk && agree && !agree.checked) return;
+        if (showRisk && noAgainChk && noAgainChk.checked) setRiskNoAgain(true);
         if (dapp.url) window.open(dapp.url, '_blank', 'noopener');
+        closeModal();
       });
     }
 
-    // 风险声明链接 → 弹风险声明
+    // 风险声明链接 → 打开统一的可配置风险声明弹窗
     var rl = $('.risk-link', mask);
-    if (rl) rl.addEventListener('click', function () { openRiskStatement(); });
+    if (rl) rl.addEventListener('click', function () { openRiskModal(); });
 
     // 展开/收起描述
     var dt = $('.tp-desc-toggle', mask);
@@ -1018,35 +1021,11 @@
     }
   }
 
-  function openRiskStatement() {
-    var old = $('.risk-modal');
-    if (old) old.remove();
-    var m = document.createElement('div');
-    m.className = 'tp-modal-mask risk-modal';
-    m.innerHTML =
-      '<div class="tp-modal risk-statement">' +
-        '<button class="tp-modal-close"><i class="ri-close-line"></i></button>' +
-        '<div class="tp-modal-header"><h3>风险声明</h3></div>' +
-        '<div class="tp-modal-body risk-body">' +
-          '<div class="risk-text">' +
-            '<p>1. 去中心化应用(DApp)及其中涉及的链上交互存在风险,包括但不限于:智能合约漏洞、市场波动、网络拥堵、钓鱼网站、诈骗项目等。</p>' +
-            '<p>2. 本站仅提供 DApp 信息聚合与导航服务,不对任何第三方 DApp 的安全性、可靠性、投资价值作任何担保或承诺。</p>' +
-            '<p>3. 请您在使用任何 DApp 前,自行核实项目真实性,谨慎保管私钥与助记词,切勿向他人泄露。</p>' +
-            '<p>4. 您使用本站跳转的第三方服务产生的任何损失,均由您自行承担。</p>' +
-          '</div>' +
-          '<div class="modal-actions"><button class="btn btn-primary" data-risk-close>我已了解</button></div>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(m);
-    m.querySelector('.tp-modal-close').addEventListener('click', function () { m.remove(); });
-    m.querySelector('[data-risk-close]').addEventListener('click', function () { m.remove(); });
-    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
-  }
-
   function closeModal() {
-    var m = document.querySelector('.tp-modal-mask:not(.risk-modal)');
+    // 只关详情弹窗,风险声明若开在上面单独关(避免一关全没了)
+    var m = document.querySelector('.tp-modal-mask:not(#risk-mask)');
     if (m) m.remove();
-    var rm = $('.risk-modal');
+    var rm = $('#risk-mask');
     if (rm) rm.remove();
     document.body.style.overflow = '';
   }
@@ -1116,6 +1095,9 @@
     auto: true,
     entry: '风险声明',
     title: '风险声明',
+    gate_prefix: '我已阅读并同意',
+    gate_link: '风险声明',
+    gate_noagain: '不再进行提示',
     body: [
       '本网站仅提供 Web3 / DApp 信息聚合与导航服务，不构成任何投资建议、要约或收益承诺。',
       '## 一、信息仅供参考',
@@ -1134,6 +1116,13 @@
     ].join('\n')
   };
   var RISK_SEEN_KEY = 'web3nav_risk_seen';
+  var RISK_NOAGAIN_KEY = 'web3nav_risk_noagain';
+  function isRiskNoAgain() {
+    try { return localStorage.getItem(RISK_NOAGAIN_KEY) === '1'; } catch (e) { return false; }
+  }
+  function setRiskNoAgain(on) {
+    try { on ? localStorage.setItem(RISK_NOAGAIN_KEY, '1') : localStorage.removeItem(RISK_NOAGAIN_KEY); } catch (e) {}
+  }
 
   function riskCfg() {
     var c = (D.info && D.info.risk) ? D.info.risk : {};
@@ -1142,6 +1131,9 @@
       auto: typeof c.auto === 'boolean' ? c.auto : RISK_DEFAULT.auto,
       entry: (c.entry || '').trim() || RISK_DEFAULT.entry,
       title: (c.title || '').trim() || RISK_DEFAULT.title,
+      gate_prefix: (c.gate_prefix || '').trim() || RISK_DEFAULT.gate_prefix,
+      gate_link: (c.gate_link || '').trim() || RISK_DEFAULT.gate_link,
+      gate_noagain: (c.gate_noagain || '').trim() || RISK_DEFAULT.gate_noagain,
       body: (typeof c.body === 'string' && c.body.trim()) ? c.body : RISK_DEFAULT.body
     };
   }

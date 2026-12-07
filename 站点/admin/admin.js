@@ -715,7 +715,11 @@
     '站内部分链接可能包含推广合作内容，是否访问、是否参与完全由您自主决定。',
     '继续访问或使用本网站，即表示您已阅读、理解并同意上述声明；如不同意，请立即停止使用。'
   ].join('\n');
-  var RISK_DEFAULTS = { enabled: true, auto: true, entry: '风险声明', title: '风险声明', body: RISK_DEFAULT_BODY };
+  var RISK_DEFAULTS = {
+    enabled: true, auto: true, entry: '风险声明', title: '风险声明',
+    gate_prefix: '我已阅读并同意', gate_link: '风险声明', gate_noagain: '不再进行提示',
+    body: RISK_DEFAULT_BODY
+  };
 
   function renderRiskForm() {
     var c = (D.info && D.info.risk) ? D.info.risk : {};
@@ -723,6 +727,9 @@
     $('#rk-auto').checked = typeof c.auto === 'boolean' ? c.auto : RISK_DEFAULTS.auto;
     $('#rk-entry').value = (c.entry || '').trim() || RISK_DEFAULTS.entry;
     $('#rk-title').value = (c.title || '').trim() || RISK_DEFAULTS.title;
+    $('#rk-gate-prefix').value = (c.gate_prefix || '').trim() || RISK_DEFAULTS.gate_prefix;
+    $('#rk-gate-link').value = (c.gate_link || '').trim() || RISK_DEFAULTS.gate_link;
+    $('#rk-gate-noagain').value = (c.gate_noagain || '').trim() || RISK_DEFAULTS.gate_noagain;
     $('#rk-body').value = (typeof c.body === 'string' && c.body.trim()) ? c.body : RISK_DEFAULTS.body;
   }
   function submitRisk(silent) {
@@ -734,6 +741,9 @@
       auto: $('#rk-auto').checked,
       entry: $('#rk-entry').value.trim() || RISK_DEFAULTS.entry,
       title: $('#rk-title').value.trim() || RISK_DEFAULTS.title,
+      gate_prefix: $('#rk-gate-prefix').value.trim() || RISK_DEFAULTS.gate_prefix,
+      gate_link: $('#rk-gate-link').value.trim() || RISK_DEFAULTS.gate_link,
+      gate_noagain: $('#rk-gate-noagain').value.trim() || RISK_DEFAULTS.gate_noagain,
       body: body || RISK_DEFAULTS.body
     };
     saveOverrides(ov);
