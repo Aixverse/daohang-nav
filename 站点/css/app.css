@@ -931,15 +931,17 @@ span.site_info_group_desc {
   opacity: 1;
 }
 
-/* 行情带：一条横向跑马灯 */
+/* 行情带：上下两行跑马灯，上行向左、下行向右 */
 .ticker-panel {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  align-items: center;
-  height: 52px;
-  max-height: 52px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  height: 104px;
+  max-height: 104px;
   overflow: hidden;
   border-radius: 12px;
   background: var(--heo-card-bg);
@@ -952,20 +954,28 @@ span.site_info_group_desc {
   flex-direction: row;
   align-items: center;
   width: max-content;
+  height: 46px;
   will-change: transform;
-  animation: ticker-left 32s linear infinite;
 }
+/* 上行向左滚 */
+.ticker-track-a { animation: ticker-left 34s linear infinite; }
+/* 下行向右滚（反向），速度略慢一点，两行不会同步得像抽搐 */
+.ticker-track-b { animation: ticker-right 41s linear infinite; }
 .ticker-panel:hover .ticker-track { animation-play-state: paused; }
 @keyframes ticker-left {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
+}
+@keyframes ticker-right {
+  from { transform: translateX(-50%); }
+  to   { transform: translateX(0); }
 }
 .ticker-row {
   display: flex;
   align-items: center;
   gap: 7px;
   padding: 0 16px;
-  height: 52px;
+  height: 46px;
   font-size: 13px;
   line-height: 1;
   white-space: nowrap;
@@ -1000,7 +1010,6 @@ span.site_info_group_desc {
 }
 @media (prefers-reduced-motion: reduce) {
   .ticker-track { animation: none; }
-  .ticker-panel { overflow-x: auto; }
 }
 
 /* ---------- 手机端 ---------- */

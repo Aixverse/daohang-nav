@@ -158,9 +158,14 @@
     var needRebuild = !root.querySelector('.ticker-track') || rows.length !== data.length * 2;
 
     if (needRebuild) {
-      // 内容复制两份（第二份加 aria-hidden），配合 translateY(-50%) 实现无缝循环
-      var one = data.map(rowHtml).join('');
-      root.innerHTML = '<div class="ticker-track">' + one + one + '</div>';
+      // 拆成上下两行：上半 vs 下半；每行内容复制两份，配合 translateX(±50%) 无缝循环
+      var half = Math.ceil(data.length / 2);
+      var top = data.slice(0, half).map(rowHtml).join('');
+      var bottom = data.slice(half).map(rowHtml).join('') || top;
+
+      root.innerHTML =
+        '<div class="ticker-track ticker-track-a">' + top + top + '</div>' +
+        '<div class="ticker-track ticker-track-b">' + bottom + bottom + '</div>';
     }
 
     var index = {};
