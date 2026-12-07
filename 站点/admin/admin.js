@@ -637,13 +637,15 @@
     toast('页脚已保存');
   }
 
-  // ---------- 站点信息(Logo / 标题 / 描述) ----------
+  // ---------- 站点信息(Logo / 标题 / 描述 / 浏览器标签) ----------
   var SITE_DEFAULT = { title: 'Web3 导航', desc: '去中心化应用商店 · 发现优质 DApp' };
   function renderSiteForm() {
     var info = D.info || {};
     $('#si-logo').value = info.logo || '';
     $('#si-title').value = info.title || SITE_DEFAULT.title;
     $('#si-desc').value = info.desc || SITE_DEFAULT.desc;
+    if ($('#si-tabtitle')) $('#si-tabtitle').value = info.tab_title || '';
+    if ($('#si-favicon')) $('#si-favicon').value = info.favicon || '';
   }
   function submitSiteInfo() {
     var ov = loadOverrides();
@@ -651,14 +653,19 @@
     ov.info.logo = $('#si-logo').value.trim();
     ov.info.title = $('#si-title').value.trim() || SITE_DEFAULT.title;
     ov.info.desc = $('#si-desc').value.trim();
+    ov.info.tab_title = $('#si-tabtitle') ? $('#si-tabtitle').value.trim() : '';
+    ov.info.favicon = $('#si-favicon') ? $('#si-favicon').value.trim() : '';
     saveOverrides(ov);
     refresh();
     renderSiteForm();
-    toast('站点信息已保存');
+    toast('站点信息已保存（点「一键发布」后浏览器标签才会真的变）');
   }
   function resetSiteInfo() {
     var ov = loadOverrides();
-    if (ov.info) { delete ov.info.logo; delete ov.info.title; delete ov.info.desc; }
+    if (ov.info) {
+      delete ov.info.logo; delete ov.info.title; delete ov.info.desc;
+      delete ov.info.tab_title; delete ov.info.favicon;
+    }
     saveOverrides(ov);
     refresh();
     renderSiteForm();

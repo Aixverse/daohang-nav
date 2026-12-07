@@ -1277,7 +1277,22 @@
     var logo = $('#site-logo-img');
     if (logo) logo.src = info.logo || 'img_logo.jpg';
 
-    document.title = title + ' - DApp 商店';
+    // 浏览器标签文字：后台填了就整串照用，没填才拼默认后缀
+    var tabTitle = typeof info.tab_title === 'string' ? info.tab_title.trim() : '';
+    document.title = tabTitle || (title + ' - DApp 商店');
+
+    // 浏览器标签图标：后台传了就换，没传保持 index.html 里的默认
+    var fav = typeof info.favicon === 'string' ? info.favicon.trim() : '';
+    if (fav) {
+      var link = document.querySelector('link[rel="icon"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.href = fav;
+      link.removeAttribute('type'); // 让浏览器按扩展名自己判断
+    }
   }
 
   // ---------- 侧栏底部后台入口(可后台配置:图标/文字/链接) ----------

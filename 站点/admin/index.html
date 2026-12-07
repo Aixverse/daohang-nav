@@ -7,7 +7,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../css/theme.css" />
   <link href="../css/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./admin.css?v=2026120801" />
+  <link rel="stylesheet" href="./admin.css?v=2026120803" />
 </head>
 <body>
   <div class="admin-shell">
@@ -203,6 +203,14 @@
                   <label class="field">
                     <span>站点描述</span>
                     <input type="text" id="si-desc" placeholder="去中心化应用商店 · 发现优质 DApp" />
+                  </label>
+                  <label class="field full">
+                    <span>浏览器标签文字（网页最上面那一行的字，留空自动用「站点标题 - DApp 商店」）</span>
+                    <input type="text" id="si-tabtitle" placeholder="CORVOD 导航 - DApp 商店" />
+                  </label>
+                  <label class="field full">
+                    <span>浏览器标签图标（建议正方形 PNG，64×64 或 128×128；拖入 / 粘贴 / 点右边按钮上传；留空用默认星星图标）</span>
+                    <input type="text" id="si-favicon" class="img-drop" placeholder="拖入 / 粘贴 / 点右边按钮上传" />
                   </label>
                 </div>
                 <div class="form-actions">
@@ -478,6 +486,6 @@
   </div>
 
   <script src="../data/data.js"></script>
-  <script src="./admin.js?v=2026120802"></script>
+  <script src="./admin.js?v=2026120803"></script>
 </body>
 </html>
