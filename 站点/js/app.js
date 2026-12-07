@@ -73,17 +73,24 @@
     var out = JSON.parse(JSON.stringify(base));
     // sections 整体覆盖(后台维护完整数组)
     if (Array.isArray(ov.sections)) out.sections = JSON.parse(JSON.stringify(ov.sections));
-    // dapps 按 id patch
-    if (ov.dapps) {
-      var dm = {};
-      out.dapps.forEach(function (d) { dm[d.id] = d; });
+    // dapps 按 id patch —— 关键:必须保留原始数组顺序
+    // (旧写法用 Object.keys(对象) 重建数组,数字键会被强制升序,等于每次保存都把全站顺序重排一遍)
+    if (ov.dapps && Array.isArray(out.dapps)) {
+      var pos = {};
+      out.dapps.forEach(function (d, i) { pos[String(d.id)] = i; });
+      var added = [];
       Object.keys(ov.dapps).forEach(function (id) {
         var patch = ov.dapps[id];
-        if (patch === null) { delete dm[id]; }
-        else if (dm[id]) { Object.assign(dm[id], patch); }
-        else { dm[id] = patch; }
+        var at = pos[String(id)];
+        if (patch === null) {
+          if (at != null) out.dapps[at] = null;      // 先标记删除
+        } else if (at != null) {
+          Object.assign(out.dapps[at], patch);       // 原地打补丁,位置不变
+        } else {
+          added.push(patch);                          // 新增的追加到末尾
+        }
       });
-      out.dapps = Object.keys(dm).map(function (k) { return dm[k]; });
+      out.dapps = out.dapps.filter(Boolean).concat(added);
     }
     // banners / news / info 整体覆盖
     if (Array.isArray(ov.banners)) out.banners = ov.banners;

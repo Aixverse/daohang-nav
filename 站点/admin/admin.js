@@ -78,16 +78,19 @@
     var ov = loadOverrides();
     var out = JSON.parse(JSON.stringify(BASE));
     if (Array.isArray(ov.sections)) out.sections = JSON.parse(JSON.stringify(ov.sections));
-    if (ov.dapps) {
-      var dm = {};
-      out.dapps.forEach(function (d) { dm[d.id] = d; });
+    if (ov.dapps && Array.isArray(out.dapps)) {
+      // ★ 保留原始顺序:数字 id 若靠对象键重建数组会被强制升序,等于把全站顺序重排
+      var pos = {};
+      out.dapps.forEach(function (d, i) { pos[String(d.id)] = i; });
+      var added = [];
       Object.keys(ov.dapps).forEach(function (id) {
         var p = ov.dapps[id];
-        if (p === null) delete dm[id];
-        else if (dm[id]) Object.assign(dm[id], p);
-        else dm[id] = p;
+        var at = pos[String(id)];
+        if (p === null) { if (at != null) out.dapps[at] = null; }
+        else if (at != null) Object.assign(out.dapps[at], p);
+        else added.push(p);
       });
-      out.dapps = Object.keys(dm).map(function (k) { return dm[k]; });
+      out.dapps = out.dapps.filter(Boolean).concat(added);
     }
     if (Array.isArray(ov.banners)) out.banners = ov.banners;
     if (Array.isArray(ov.news)) out.news = ov.news;
