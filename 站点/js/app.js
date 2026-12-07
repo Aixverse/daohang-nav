@@ -316,7 +316,10 @@
         '<div class="link_group_title_content">' +
           '<div class="link_group_title_left">' +
             '<i class="ri-newspaper-fill"></i>' +
-            '<h2 class="link_group_title">最新资讯</h2>' +
+            '<div>' +
+              '<h2 class="link_group_title">最新资讯</h2>' +
+              '<div class="link_group_desc">追踪最新最全的加密市场资讯！</div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="news-grid">' + items + '</div>' +
@@ -582,9 +585,11 @@
       var dt = s.dt != null ? s.dt : s.display_type;
       var disp = s.disp != null ? s.disp : s.display_type;
 
-      // 资讯块
-      if ((dt === 1 || disp === 1) && arr(s.infos).length) {
-        html += renderNews(s.infos);
+      // 资讯块：优先用 D.news（自动抓取的最新中文资讯，带时间戳），
+      // 兼容旧数据：D.news 为空时回退到板块自带的 s.infos
+      if (dt === 1 || disp === 1) {
+        var newsList = arr(D.news).length ? D.news : arr(s.infos);
+        if (newsList.length) html += renderNews(newsList);
         return;
       }
       // banner 块（已在顶部独立槽位渲染，这里跳过）

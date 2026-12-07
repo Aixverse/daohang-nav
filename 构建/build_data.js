@@ -305,8 +305,22 @@ const banners = (bannerSec && bannerSec.banners) ? bannerSec.banners.map((b, bi)
 })) : [];
 
 // ---------- news ----------
+// 优先用 fetch_news.js 抓来的最新中文资讯（news_latest.json），
+// 没有或抓取失败时回退到 tp_slim.json 里的旧快照，避免资讯区空白。
 const newsSec = homeSections.find(s => s.disp === 1);
-const news = (newsSec && newsSec.infos) ? newsSec.infos : [];
+let news = (newsSec && newsSec.infos) ? newsSec.infos : [];
+try {
+  const latestPath = path.join(ROOT, 'news_latest.json');
+  if (fs.existsSync(latestPath)) {
+    const latest = JSON.parse(fs.readFileSync(latestPath, 'utf8'));
+    if (Array.isArray(latest.news) && latest.news.length) {
+      news = latest.news;
+      console.log('  资讯: 使用 news_latest.json（' + news.length + ' 条，抓取于 ' + latest.fetched_at + '）');
+    }
+  }
+} catch (e) {
+  console.warn('  资讯: 读取 news_latest.json 失败，回退旧快照:', e.message);
+}
 
 // ---------- 组装 ----------
 const NAV_DATA = {
