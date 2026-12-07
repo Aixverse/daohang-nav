@@ -1,15 +1,16 @@
 /**
- * 顶部币价行情条
+ * 首页右侧行情横向轮播
  *
  * 数据源（按优先级自动降级，均无需 API 密钥、均支持跨域）：
- *   1. Binance  https://api.binance.com/api/v3/ticker/24hr
- *   2. OKX      https://www.okx.com/api/v5/market/tickers
+ *   1. Binance   https://api.binance.com/api/v3/ticker/24hr
+ *   2. OKX       https://www.okx.com/api/v5/market/tickers
  *   3. CoinGecko https://api.coingecko.com/api/v3/simple/price
  *
  * 策略：
- *   - 30 秒轮询；页面切到后台自动暂停，回来立刻刷一次
- *   - localStorage 缓存 5 分钟，首屏直接出数，避免空白
- *   - 三个源全挂时保留上一次数据（标灰），不会开天窗
+ *   - 30 秒轮询；页面切到后台暂停，回来立刻刷一次
+ *   - 刷新时只改数字、不重建 DOM，避免滚动动画每 30 秒跳回开头
+ *   - localStorage 缓存 5 分钟，首屏直接出数
+ *   - 三个源全挂时保留上次数据（半透明），不会开天窗
  */
 (function () {
   'use strict';
@@ -19,12 +20,20 @@
     { base: 'ETH',  sym: 'ETHUSDT',  okx: 'ETH-USDT',  cg: 'ethereum' },
     { base: 'BNB',  sym: 'BNBUSDT',  okx: 'BNB-USDT',  cg: 'binancecoin' },
     { base: 'SOL',  sym: 'SOLUSDT',  okx: 'SOL-USDT',  cg: 'solana' },
+    { base: 'XRP',  sym: 'XRPUSDT',  okx: 'XRP-USDT',  cg: 'ripple' },
     { base: 'DOGE', sym: 'DOGEUSDT', okx: 'DOGE-USDT', cg: 'dogecoin' },
-    { base: 'XRP',  sym: 'XRPUSDT',  okx: 'XRP-USDT',  cg: 'ripple' }
+    { base: 'ADA',  sym: 'ADAUSDT',  okx: 'ADA-USDT',  cg: 'cardano' },
+    { base: 'AVAX', sym: 'AVAXUSDT', okx: 'AVAX-USDT', cg: 'avalanche-2' },
+    { base: 'LINK', sym: 'LINKUSDT', okx: 'LINK-USDT', cg: 'chainlink' },
+    { base: 'TON',  sym: 'TONUSDT',  okx: 'TON-USDT',  cg: 'the-open-network' },
+    { base: 'TRX',  sym: 'TRXUSDT',  okx: 'TRX-USDT',  cg: 'tron' },
+    { base: 'DOT',  sym: 'DOTUSDT',  okx: 'DOT-USDT',  cg: 'polkadot' },
+    { base: 'LTC',  sym: 'LTCUSDT',  okx: 'LTC-USDT',  cg: 'litecoin' },
+    { base: 'SUI',  sym: 'SUIUSDT',  okx: 'SUI-USDT',  cg: 'sui' }
   ];
 
   var POLL_MS = 30000;
-  var CACHE_KEY = 'nav_ticker_v1';
+  var CACHE_KEY = 'nav_ticker_v2';
   var FETCH_TIMEOUT = 8000;
 
   var root = null;
@@ -72,7 +81,7 @@
       encodeURIComponent(JSON.stringify(syms));
     return jget(url).then(function (arr) {
       var map = {};
-      arr.forEach(function (x) { if (x && x.symbol) map[x.symbol] = x; });
+      (arr || []).forEach(function (x) { if (x && x.symbol) map[x.symbol] = x; });
       return COINS.map(function (c) {
         var x = map[c.sym];
         if (!x) return null;
@@ -114,7 +123,7 @@
   function saveCache(data) {
     try {
       localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), d: data }));
-    } catch (e) { /* 隐私模式下忽略 */ }
+    } catch (e) { /* 隐私模式忽略 */ }
   }
 
   function readCache() {
@@ -127,20 +136,45 @@
 
   /* ---------- 渲染 ---------- */
 
+  function rowHtml(d) {
+    return '<div class="ticker-row" data-base="' + d.base + '">' +
+      '<span class="t-row-name">' + d.base + '</span>' +
+      '<span class="t-row-price">--</span>' +
+      '<span class="t-row-chg">--</span>' +
+    '</div>';
+  }
+
   function render(data, stale) {
     if (!root) return;
+
     if (!data || !data.length) {
-      root.innerHTML = '<div class="ticker-empty">行情加载中…</div>';
+      if (!root.querySelector('.ticker-track')) {
+        root.innerHTML = '<div class="ticker-empty">行情加载中…</div>';
+      }
       return;
     }
-    root.innerHTML = data.map(function (d) {
-      var up = d.pct >= 0;
-      return '<div class="ticker-item' + (stale ? ' stale' : '') + '">' +
-        '<span class="ticker-name">' + d.base + '</span>' +
-        '<span class="ticker-price">$' + fmtPrice(d.price) + '</span>' +
-        '<span class="ticker-chg ' + (up ? 'up' : 'down') + '">' + fmtPct(d.pct) + '</span>' +
-      '</div>';
-    }).join('');
+
+    var rows = root.querySelectorAll('.ticker-row');
+    var needRebuild = !root.querySelector('.ticker-track') || rows.length !== data.length * 2;
+
+    if (needRebuild) {
+      // 内容复制两份（第二份加 aria-hidden），配合 translateY(-50%) 实现无缝循环
+      var one = data.map(rowHtml).join('');
+      root.innerHTML = '<div class="ticker-track">' + one + one + '</div>';
+    }
+
+    var index = {};
+    data.forEach(function (d) { index[d.base] = d; });
+
+    Array.prototype.forEach.call(root.querySelectorAll('.ticker-row'), function (row) {
+      var d = index[row.dataset.base];
+      if (!d) return;
+      row.querySelector('.t-row-price').textContent = '$' + fmtPrice(d.price);
+      var chg = row.querySelector('.t-row-chg');
+      chg.textContent = fmtPct(d.pct);
+      chg.className = 't-row-chg ' + (d.pct >= 0 ? 'up' : 'down');
+      row.style.opacity = stale ? '.55' : '';
+    });
   }
 
   /* ---------- 主循环 ---------- */
@@ -159,8 +193,9 @@
         if (lastData) { render(lastData, true); return; }
         var c = readCache();
         if (c) { lastData = c; render(c, true); return; }
-        render(null, true);
-        if (root) root.innerHTML = '<div class="ticker-empty">行情暂时拿不到，稍后自动重试</div>';
+        if (root && !root.querySelector('.ticker-track')) {
+          root.innerHTML = '<div class="ticker-empty">行情暂时拿不到，稍后自动重试</div>';
+        }
       });
   }
 

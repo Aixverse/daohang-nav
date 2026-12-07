@@ -773,7 +773,18 @@ body.nav-collapsed .link_group_content {
     border-radius: 0;
     background: var(--heo-background);
     align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
   }
+  .site_info_group .ticker-panel {
+    order: 2;
+    width: 100%;
+    height: 132px;
+    max-height: 132px;
+    padding: 2px 0;
+  }
+  .ticker-row { padding: 7px 12px; font-size: 12px; gap: 10px; }
+  .t-row-chg { flex: 0 0 68px; }
   .site_info_group img.site_info_group_back_cover { display: none; }
   .site_info_group_title { font-size: 22px; }
   .site_info_group_desc { font-size: 13px; }
@@ -891,57 +902,130 @@ body.nav-collapsed .link_group_content {
   /* 后台链接(页脚)在移动端隐藏侧栏里,改为底部可达 */
   .footer_console { display: none; }
 }
-/* ---------- 顶部币价行情条 ---------- */
-.ticker-bar {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding: 2px 2px 10px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+
+/* ---------- 站点信息区：左侧文字 + 右侧行情横向轮播 ---------- */
+.site_info_group {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 20px 24px;
+  min-height: 150px;
+  max-height: 150px;
+  background: var(--heo-secondbg);
 }
-.ticker-bar::-webkit-scrollbar { display: none; }
-.ticker-item {
+.site_info_group .site_info_text {
+  margin: 0;
   flex: 0 0 auto;
+  width: auto;
+  max-width: 42%;
+  min-width: 0;
+}
+/* 原封面撤掉后文字不再压图，改回常规对比色 */
+span.site_info_group_desc {
+  color: var(--heo-secondtext);
+  opacity: 1;
+}
+
+/* 行情带：一条横向跑马灯 */
+.ticker-panel {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: 9px;
+  align-items: center;
+  height: 52px;
+  max-height: 52px;
+  overflow: hidden;
+  border-radius: 12px;
   background: var(--heo-card-bg);
   border: var(--style-border);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+}
+.ticker-track {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: ticker-left 32s linear infinite;
+}
+.ticker-panel:hover .ticker-track { animation-play-state: paused; }
+@keyframes ticker-left {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.ticker-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  height: 52px;
   font-size: 13px;
   line-height: 1;
-  transition: opacity .2s;
+  white-space: nowrap;
+  border-left: 1px solid var(--heo-card-border);
 }
-.ticker-item.stale { opacity: .55; }
-.ticker-name {
+.t-row-name {
   font-weight: 700;
   font-size: 12px;
   letter-spacing: .3px;
   color: var(--heo-secondtext);
 }
-.ticker-price {
+.t-row-price {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--heo-fontcolor);
 }
-.ticker-chg {
+.t-row-chg {
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 /* 中国习惯：涨红跌绿 */
-.ticker-chg.up { color: #f04a63; }
-.ticker-chg.down { color: #57bd6a; }
+.t-row-chg.up { color: #f04a63; }
+.t-row-chg.down { color: #57bd6a; }
 .ticker-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   color: var(--heo-secondtext);
   font-size: 13px;
-  padding: 10px 2px;
 }
-@media (max-width: 768px) {
-  .ticker-bar { padding: 0 0 8px; gap: 6px; }
-  .ticker-item { padding: 6px 10px; font-size: 12px; gap: 6px; }
-  .ticker-name { font-size: 11px; }
-  .ticker-chg { font-size: 11px; }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation: none; }
+  .ticker-panel { overflow-x: auto; }
+}
+
+/* ---------- 手机端 ---------- */
+@media screen and (max-width: 768px) {
+  /* 顶部 fixed 导航不占文档流，把横条推下来，否则会盖住标题 */
+  .mobile-nav-bar { margin-top: 60px; }
+
+  .site_info_group {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 0;
+    max-height: none;
+    height: auto;
+    padding: 14px 16px 16px;
+  }
+  .site_info_group .site_info_text {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .site_info_group .ticker-panel {
+    order: 2;
+    width: 100%;
+    flex: none;
+    height: 46px;
+    max-height: 46px;
+  }
+  .ticker-row { height: 46px; padding: 0 12px; font-size: 12px; gap: 6px; }
+  .t-row-chg { font-size: 11px; }
 }
