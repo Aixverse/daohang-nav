@@ -136,6 +136,36 @@ function mergeData(base, ov) {
 }
 
 // ==================== 发布 ====================
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// 把「浏览器标签文字 + 图标」写进 index.html 本身，
+// 这样不用等 JS 执行、搜索引擎抓到的也是对的。JS 那边还有一份运行时兜底。
+function applySiteMeta(merged) {
+  const file = path.join(SITE, 'index.html');
+  if (!fs.existsSync(file)) return;
+  const info = (merged && merged.info) || {};
+  const title = (info.title || '').trim() || 'Web3 导航';
+  const tabTitle = (typeof info.tab_title === 'string' && info.tab_title.trim()) || (title + ' - DApp 商店');
+  const favicon = (typeof info.favicon === 'string' ? info.favicon.trim() : '');
+
+  let html = fs.readFileSync(file, 'utf8');
+  html = html.replace(/<title>[\s\S]*?<\/title>/i, '<title>' + escapeHtml(tabTitle) + '</title>');
+
+  const ext = (favicon.match(/\.(svg|png|ico|webp|jpg|jpeg)$/i) || [])[1];
+  const typeMap = { svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon', webp: 'image/webp', jpg: 'image/jpeg', jpeg: 'image/jpeg' };
+  const href = favicon || 'favicon.svg';
+  const type = typeMap[(ext || (favicon ? '' : 'svg')).toLowerCase()] || '';
+  const tag = '<link rel="icon" href="' + escapeHtml(href) + '"' + (type ? ' type="' + type + '"' : '') + ' />';
+  if (/<link[^>]*rel=["']?icon["']?[^>]*>/i.test(html)) {
+    html = html.replace(/<link[^>]*rel=["']?icon["']?[^>]*>/i, tag);
+  } else {
+    html = html.replace(/<title>[\s\S]*?<\/title>/i, '$&\n  ' + tag);
+  }
+  fs.writeFileSync(file, html, 'utf8');
+}
+
 function publish() {
   const base = loadBaseData();
   const ov = loadOverrides();
@@ -149,6 +179,7 @@ function publish() {
     + JSON.stringify(merged) + ';\n';
   fs.writeFileSync(DATA_JS, outJs, 'utf8');
   fs.writeFileSync(NAV_JSON, JSON.stringify(merged, null, 2), 'utf8');
+  applySiteMeta(merged);
 
   return new Promise((resolve) => {
     const commitMsg = `发布：${merged.dapps.length} 个网址 / ${merged.sections.length} 个板块 (${stamp()})`;
