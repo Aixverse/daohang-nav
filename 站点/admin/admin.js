@@ -352,8 +352,17 @@
   function renderDapps() {
     var q = ($('#dapp-search').value || '').toLowerCase();
     var sec = $('#dapp-section-filter').value;
+    // 「热门」的网址不在 dapp.sections 里，而是存在 home_sections(disp=7).dapps
+    // 先取出热门 id 集合，筛选时按 id 匹配（与板块管理里的热门计数口径一致）
+    var hotIds = null;
+    if (sec === 'hot') {
+      var hotSec = (D.home_sections || []).find(function (x) { return x.disp === 7; });
+      hotIds = hotSec ? (hotSec.dapps || []).map(function (x) { return String(x.id || x.hid); }) : [];
+    }
     var list = (D.dapps || []).filter(function (d) {
-      if (sec && !(d.sections || []).some(function (x) { return String(x) === String(sec); })) return false;
+      if (sec === 'hot') {
+        if (hotIds.indexOf(String(d.id)) < 0) return false;
+      } else if (sec && !(d.sections || []).some(function (x) { return String(x) === String(sec); })) return false;
       if (q) {
         var hay = (d.title + ' ' + (d.desc || '') + ' ' + d.url + ' ' + (d.tags || []).join(' ')).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
