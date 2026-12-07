@@ -284,6 +284,14 @@
     );
   }
 
+  // 板块图标:有 icon_img 用图片,否则用 remixicon 类名
+  function secIconHtml(s, fallback) {
+    if (s && s.icon_img) {
+      return '<img class="sec-icon-img" src="' + esc(s.icon_img) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"/>';
+    }
+    return '<i class="' + esc((s && s.icon) || fallback || 'ri-apps-2-line') + '"></i>';
+  }
+
   function renderGroup(titleHtml, icon, desc, dapps, extraRight) {
     if (!dapps.length) return '';
     var cards = dapps.map(function (d) { return renderCard(d, true); }).join('');
@@ -291,7 +299,7 @@
       '<div class="link_group">' +
         '<div class="link_group_title_content">' +
           '<div class="link_group_title_left">' +
-            '<i class="' + esc(icon || 'ri-archive-stack-fill') + '"></i>' +
+            (icon || '<i class="ri-archive-stack-fill"></i>') +
             '<h2 class="link_group_title">' + esc(titleHtml) + '</h2>' +
             (desc ? '<span class="link_group_desc">' + esc(desc) + '</span>' : '') +
           '</div>' +
@@ -549,7 +557,7 @@
       extraRight = renderNetworkFilter(sid);
     }
     html += list.length
-      ? renderGroup(s.title, s.icon || 'ri-apps-2-line', '共 ' + list.length + ' 个应用', list, extraRight)
+      ? renderGroup(s.title, secIconHtml(s), '共 ' + list.length + ' 个应用', list, extraRight)
       : '<div class="empty-state"><i class="ri-inbox-line"></i><p>该板块下暂无应用</p></div>';
     container.innerHTML = html;
     bindCardEvents();
@@ -612,7 +620,7 @@
       // 首块（热门推荐，无标题）
       if (idx === 0 || (!s.t && !s.title && !dt)) {
         var first = arr(s.dapps).map(localDapp).filter(Boolean);
-        if (first.length) html += renderGroup('热门推荐', 'ri-fire-fill', '汇聚 100+ 公链上的优质 DApp', first);
+        if (first.length) html += renderGroup('热门推荐', '<i class="ri-fire-fill"></i>', '汇聚 100+ 公链上的优质 DApp', first);
         return;
       }
       // 主题板块：全部展开，不截断、不加「查看全部」
@@ -620,7 +628,7 @@
       var desc = s.c || s.content || '';
       var full = arr(s.dapps).map(localDapp).filter(Boolean);
       if (!full.length) return;
-      html += renderGroup(title, 'ri-apps-2-line', desc, full);
+      html += renderGroup(title, '<i class="ri-apps-2-line"></i>', desc, full);
     });
 
     container.innerHTML = html || '<div class="empty-state"><i class="ri-inbox-line"></i><p>暂无内容</p></div>';
@@ -646,7 +654,7 @@
     renderBannerSlot(false);
     var container = $('#content-root');
     container.innerHTML = list.length
-      ? renderGroup('板块全部应用', 'ri-apps-2-line', '共 ' + list.length + ' 个应用', list)
+      ? renderGroup('板块全部应用', '<i class="ri-apps-2-line"></i>', '共 ' + list.length + ' 个应用', list)
       : '<div class="empty-state"><i class="ri-inbox-line"></i><p>暂无内容</p></div>';
     bindCardEvents();
   }
@@ -657,7 +665,7 @@
     var list = collect.slice();
     if (searchQuery) list = filterBySearch(list);
     container.innerHTML = list.length
-      ? renderGroup('我的收藏', 'ri-star-fill', '收藏在本地浏览器(localStorage),像浏览器标签一样', list)
+      ? renderGroup('我的收藏', '<i class="ri-star-fill"></i>', '收藏在本地浏览器(localStorage),像浏览器标签一样', list)
       : '<div class="empty-state"><i class="ri-star-line"></i><p>还没有收藏。点击卡片左上角的星标即可收藏到本地。</p></div>';
     bindCardEvents();
   }
@@ -669,7 +677,7 @@
     renderBannerSlot(false);
     var list = filterBySearch((D.dapps || []).slice());
     container.innerHTML = list.length
-      ? renderGroup('搜索 "' + q + '"', 'ri-search-line', '共 ' + list.length + ' 个结果', list)
+      ? renderGroup('搜索 "' + q + '"', '<i class="ri-search-line"></i>', '共 ' + list.length + ' 个结果', list)
       : '<div class="empty-state"><i class="ri-search-line"></i><p>没有找到相关应用</p></div>';
     bindCardEvents();
   }
@@ -704,7 +712,7 @@
     var nav = $('#left_nav_group');
     var html = '';
     orderedSections().forEach(function (s) {
-      html += navItem(s.id, s.icon || 'ri-apps-2-line', s.title);
+      html += navItem(s.id, secIconHtml(s), s.title);
     });
     nav.innerHTML = html;
     nav.scrollTop = 0;
@@ -782,7 +790,7 @@
     return (
       '<div class="left_nav_item">' +
         '<a class="left_nav_link_group_title" data-nav="' + esc(key) + '" href="javascript:void(0)" title="' + esc(label) + '">' +
-          '<i class="' + esc(icon) + '"></i><span>' + esc(label) + '</span>' +
+          icon + '<span>' + esc(label) + '</span>' +
         '</a>' +
       '</div>'
     );

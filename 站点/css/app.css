@@ -152,6 +152,7 @@ a.left_nav_link_group_title {
   align-items: center;
 }
 a.left_nav_link_group_title i { font-size: 16px; line-height: 1; color: inherit; }
+a.left_nav_link_group_title img.sec-icon-img { width: 16px; height: 16px; object-fit: contain; border-radius: 4px; flex-shrink: 0; display: block; }
 a.left_nav_link_group_title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.left_nav_link_group_title.active2 {
   background: var(--heo-theme-op-light);
@@ -213,6 +214,7 @@ body.nav-collapsed .nav_list { width: 64px; max-width: 64px; min-width: 64px; }
 .link_group_title_left { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .link_group_title_right { flex-shrink: 0; }
 .link_group_title_content i { font-size: 20px; color: var(--heo-theme); }
+.link_group_title_content img.sec-icon-img { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; flex-shrink: 0; display: block; }
 .link_group_title { font-size: 20px; font-weight: 700; }
 .link_group_desc { font-size: 13px; color: var(--heo-secondtext); margin-top: 4px; }
 .group-more { color: var(--heo-main); font-size: 13px; text-decoration: none; white-space: nowrap; }

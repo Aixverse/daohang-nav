@@ -217,6 +217,7 @@
     $('#s-id').value = s ? s.id : '';
     $('#s-title').value = s ? (s.title || '') : '';
     $('#s-icon').value = s ? (s.icon || 'ri-apps-2-line') : 'ri-apps-2-line';
+    $('#s-icon-img').value = s ? (s.icon_img || '') : '';
     $('#s-type').value = s ? (s.type || 'general') : 'general';
     $('#s-risk').value = s ? (s.risk || 'off') : 'off';
     $('#s-sublabels').value = s ? (s.sublabels || []).join(', ') : '';
@@ -232,6 +233,7 @@
     var data = {
       title: title,
       icon: $('#s-icon').value.trim() || 'ri-apps-2-line',
+      icon_img: $('#s-icon-img').value.trim(),
       type: $('#s-type').value,
       risk: $('#s-risk').value,
       sublabels: ($('#s-sublabels').value || '').split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean)

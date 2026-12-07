@@ -202,7 +202,7 @@ body {
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field.full { grid-column: 1 / -1; }
 .field span { font-size: 13px; color: var(--admin-sub); }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   height: 42px;
   border-radius: 10px;
   border: 1px solid var(--admin-border);
@@ -211,8 +211,9 @@ body {
   background: var(--admin-bg);
   color: var(--admin-text);
 }
+.field select { padding: 0 10px; cursor: pointer; }
 .field textarea { height: auto; padding: 12px 14px; resize: vertical; }
-.field input:focus, .field textarea:focus { outline: none; border-color: var(--admin-primary); }
+.field input:focus, .field textarea:focus, .field select:focus { outline: none; border-color: var(--admin-primary); }
 .checkbox-field { flex-direction: row; align-items: center; gap: 8px; }
 .checkbox-field input { width: 18px; height: 18px; }
 .form-actions { display: flex; gap: 12px; margin-top: 20px; }
@@ -362,6 +363,8 @@ html[data-theme="dark"] .badge.warn { background: #3a2426; color: #f08b8b; }
 .tp-modal-header h3 { margin: 0; }
 .tp-modal-body { padding: 20px 24px 24px; max-height: 70vh; overflow-y: auto; }
 .tp-modal-body .form-grid { grid-template-columns: 1fr; }
+/* 弹窗里的表单:字段之间要有间距,否则标签会贴着上一个控件(板块编辑弹窗就是这样挤成一坨的) */
+#section-form { display: flex; flex-direction: column; gap: 14px; }
 
 /* 导入导出 */
 .io-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--admin-border); }
