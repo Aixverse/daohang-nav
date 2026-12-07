@@ -1374,7 +1374,7 @@
     var d = document.createElement('div');
     d.id = 'offline-banner';
     d.className = 'offline-banner';
-    d.innerHTML = '<i class="ri-cloud-off-line"></i><span>你现在打开的是<b>线上静态版</b>：这里的改动只存在当前浏览器里，不会同步到网站。要改内容请在<b>本地后台</b>（127.0.0.1:8900/admin/）改完点「一键发布」，再重新部署一次。</span>';
+    d.innerHTML = '<i class="ri-cloud-off-line"></i><span>你现在打开的是<b>线上静态版</b>：这里的改动只存在当前浏览器里，不会同步到网站。要改内容请在<b>本地后台</b>（127.0.0.1:8900/admin/）改完点「一键发布」，它会自己上传到线上，约 1 分钟后这里就能看到。</span>';
     c.insertBefore(d, c.firstChild);
     var tip = document.querySelector('.header-tip');
     if (tip) tip.textContent = '线上只读版 · 请在本地后台修改';
