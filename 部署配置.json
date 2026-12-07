@@ -1,6 +1,8 @@
 {
-  "_说明": "「一键发布」的自动上传设置。push 改成 false 就只发本地、不上传。",
+  "_说明": "「一键发布」的动作：push=true 推到 GitHub，deploy=true 传到 Cloudflare Pages。任一步不想跑就改 false。",
   "push": true,
   "branch": "main",
-  "user": "Aixverse"
+  "user": "Aixverse",
+  "pagesProject": "daohang-nav",
+  "deploy": true
 }

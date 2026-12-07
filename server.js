@@ -155,11 +155,19 @@ function publish() {
     // 收尾：本地提交完再尝试推送，推送失败不影响已发布的内容
     const done = (base) => {
       pushRemote((pr) => {
-        resolve(Object.assign({}, base, {
-          pushed: !!pr.ok,
-          pushMsg: pr.msg || '',
-          msg: base.msg + (pr.msg ? '；' + pr.msg : ''),
-        }));
+        deployPages((dr) => {
+          const parts = [base.msg];
+          if (pr.msg) parts.push(pr.msg);
+          if (dr.msg) parts.push(dr.msg);
+          resolve(Object.assign({}, base, {
+            pushed: !!pr.ok,
+            pushMsg: pr.msg || '',
+            deployed: !!dr.ok,
+            deployMsg: dr.msg || '',
+            deployUrl: dr.url || '',
+            msg: parts.join('；'),
+          }));
+        });
       });
     };
     // 只提交站点目录：临时工作状态、备份、回收站一律不入库
@@ -229,9 +237,41 @@ function pushRemote(cb) {
           const raw = redact(String(se || '') + String(so || ''));
           return cb({ ok: false, msg: '本地已发布，但上传 GitHub 失败：' + raw.slice(-300) });
         }
-        cb({ ok: true, msg: '已上传到 GitHub，线上大约 1 分钟后自动更新' });
+        cb({ ok: true, msg: '已上传到 GitHub' });
       });
   });
+}
+
+// 直接传文件到 Cloudflare Pages（不依赖 Cloudflare 与 GitHub 的联动）
+// 这套项目是「直传」类型：只有真的执行 deploy，线上才会更新。
+function deployPages(cb) {
+  const cfg = readDeployCfg();
+  if (cfg.deploy === false) return cb({ ok: false, skipped: true, msg: '自动上线已关闭（部署配置.json 里 deploy:false）' });
+  const project = cfg.pagesProject || 'daohang-nav';
+  const env = Object.assign({}, process.env);
+  delete env.NODE_OPTIONS;
+  // 访达启动的进程 PATH 很干净，把 node 目录补进去，才能找到 wrangler
+  env.PATH = path.dirname(process.execPath) + ':' + (env.PATH || '/usr/bin:/bin');
+
+  const run = (bin, args) => new Promise((resolve) => {
+    execFile(bin, args, { cwd: ROOT, env, timeout: 300000, maxBuffer: 20 * 1024 * 1024 }, (err, so, se) => {
+      resolve({ err, out: String(so || '') + String(se || '') });
+    });
+  });
+
+  (async () => {
+    let r = await run('wrangler', ['pages', 'deploy', '站点', '--project-name', project, '--branch', 'main', '--commit-dirty=true']);
+    // 找不到 wrangler 就退回 npx
+    if (r.err && /ENOENT/.test(String(r.err.message))) {
+      r = await run('npx', ['--yes', 'wrangler', 'pages', 'deploy', '站点', '--project-name', project, '--branch', 'main', '--commit-dirty=true']);
+    }
+    const out = redact(r.out);
+    if (r.err) {
+      return cb({ ok: false, msg: '本地和 GitHub 都成功了，但传到 Cloudflare 失败：' + out.slice(-260) });
+    }
+    const m = out.match(/https:\/\/[a-z0-9-]+\.pages\.dev/i);
+    cb({ ok: true, url: m ? m[0] : '', msg: '已同步到线上，约 1 分钟内刷新就能看到' });
+  })();
 }
 
 // ==================== 静态文件 ====================
