@@ -1008,32 +1008,11 @@ span.site_info_group_desc {
   /* 顶部 fixed 导航不占文档流，把横条推下来，否则会盖住标题 */
   .mobile-nav-bar { margin-top: 60px; }
 
-  .site_info_group {
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 12px;
-    min-height: 0;
-    max-height: none;
-    height: auto;
-    padding: 14px 16px 16px;
-  }
-  .site_info_group .site_info_text {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-  }
-  /* 手机上隐藏副标题那行说明文字，省空间 */
-  .site_info_group_desc { display: none; }
-  .site_info_group .ticker-panel {
-    order: 2;
-    width: 100%;
-    flex: none;
-    height: 46px;
-    max-height: 46px;
-  }
-  .ticker-row { height: 46px; padding: 0 12px; font-size: 12px; gap: 6px; }
-  .t-row-chg { font-size: 11px; }
+  /* 手机上整块信息区（"Web3 导航"标题 + 行情条）直接隐藏：
+     顶栏已经显示站名，重复一遍纯占屏。行情条手机端不展示。 */
+  .site_info_group { display: none !important; }
+  /* 信息区隐藏后 banner 会紧贴分类横条，补一点呼吸空间 */
+  #banner-slot { margin-top: 12px; }
 }
 
 /* ---------- 主题切换按钮：桌面放侧栏底部，手机放顶栏 ---------- */
