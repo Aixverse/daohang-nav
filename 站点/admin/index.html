@@ -7,7 +7,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../css/theme.css" />
   <link href="../css/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./admin.css" />
+  <link rel="stylesheet" href="./admin.css?v=2026120724" />
 </head>
 <body>
   <div class="admin-shell">
@@ -141,7 +141,7 @@
                   </label>
                   <label class="field full">
                     <span>Logo 图标地址</span>
-                    <input type="text" id="f-icon" class="img-drop" placeholder="https://... 或直接拖入图片(留空自动用域名 favicon)" />
+                    <input type="text" id="f-icon" class="img-drop" placeholder="拖入 / 粘贴 / 点右边按钮上传；留空自动用域名 favicon" />
                   </label>
                   <label class="field full">
                     <span>简介</span>
@@ -193,7 +193,7 @@
                 <div class="form-grid">
                   <label class="field full">
                     <span>Logo 图片地址</span>
-                    <input type="text" id="si-logo" class="img-drop" placeholder="留空用默认 logo，或拖入 / 粘贴图片自动上传" />
+                    <input type="text" id="si-logo" class="img-drop" placeholder="拖入 / 粘贴 / 点右边按钮上传；留空用默认 logo" />
                   </label>
                   <label class="field">
                     <span>站点标题</span>
@@ -229,7 +229,7 @@
                 <div class="form-grid">
                   <label class="field full">
                     <span>图片地址 *</span>
-                    <input type="text" id="b-img" class="img-drop" placeholder="https://... .png/.jpg 或直接拖入图片" required />
+                    <input type="text" id="b-img" class="img-drop" placeholder="拖入 / 粘贴 / 点右边按钮上传" required />
                   </label>
                   <label class="field">
                     <span>展示框位</span>
@@ -298,6 +298,10 @@
                   <label class="field">
                     <span>图标(remixicon 类名)</span>
                     <input type="text" id="al-icon" placeholder="ri-settings-4-fill" />
+                  </label>
+                  <label class="field full">
+                    <span>图标图片(可选，传了就用图片，忽略上面的类名)</span>
+                    <input type="text" id="al-icon-img" class="img-drop" placeholder="留空则用上面的图标类名；可拖入 / 粘贴 / 点右边上传" />
                   </label>
                   <label class="field">
                     <span>文字(留空则隐藏这个入口)</span>
@@ -413,6 +417,6 @@
   </div>
 
   <script src="../data/data.js"></script>
-  <script src="./admin.js"></script>
+  <script src="./admin.js?v=2026120724"></script>
 </body>
 </html>

@@ -570,3 +570,20 @@ html[data-theme="dark"] .badge.warn { background: #3a2426; color: #f08b8b; }
 .banner-order { white-space: nowrap; }
 .banner-order .row-actions { display: inline-flex; margin-left: 8px; vertical-align: middle; }
 .banner-order .icon-btn[disabled] { opacity: .3; cursor: default; }
+
+/* ---------- 图片字段：上传按钮 + 拖入 + 粘贴 ---------- */
+.img-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.img-field-row input[type="text"] { flex: 1 1 auto; min-width: 0; }
+.img-pick {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.img-file { display: none; }
+.img-field-row .img-pick i { font-size: 15px; }

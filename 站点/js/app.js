@@ -1144,7 +1144,27 @@
     if (configured && !text) { el.style.display = 'none'; return; }
 
     var iconEl = $('#footer-admin-icon');
-    if (iconEl) iconEl.className = cfg.icon || 'ri-settings-4-fill';
+    if (iconEl) {
+      var wantImg = !!cfg.icon_img;
+      var isImg = iconEl.tagName === 'IMG';
+      if (wantImg && !isImg) {
+        var img = document.createElement('img');
+        img.id = 'footer-admin-icon';
+        img.className = 'footer-admin-img';
+        img.alt = '';
+        img.src = cfg.icon_img;
+        iconEl.replaceWith(img);
+      } else if (wantImg && isImg) {
+        iconEl.src = cfg.icon_img;
+      } else if (!wantImg && isImg) {
+        var ic = document.createElement('i');
+        ic.id = 'footer-admin-icon';
+        ic.className = cfg.icon || 'ri-settings-4-fill';
+        iconEl.replaceWith(ic);
+      } else {
+        iconEl.className = cfg.icon || 'ri-settings-4-fill';
+      }
+    }
 
     var textEl = $('#footer-admin-text');
     if (textEl) textEl.textContent = text;

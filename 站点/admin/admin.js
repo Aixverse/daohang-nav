@@ -671,6 +671,7 @@
     $('#al-text').value = (typeof info.text === 'string' && info.text !== '') ? info.text : ADMIN_LINK_DEFAULT.text;
     $('#al-url').value = info.url || ADMIN_LINK_DEFAULT.url;
     $('#al-title').value = info.title || '';
+    $('#al-icon-img').value = info.icon_img || '';
   }
   function submitAdminLink() {
     var ov = loadOverrides();
@@ -680,7 +681,8 @@
       icon: $('#al-icon').value.trim() || ADMIN_LINK_DEFAULT.icon,
       text: text,
       url: $('#al-url').value.trim() || ADMIN_LINK_DEFAULT.url,
-      title: $('#al-title').value.trim()
+      title: $('#al-title').value.trim(),
+      icon_img: $('#al-icon-img').value.trim()
     };
     saveOverrides(ov);
     refresh();
@@ -809,9 +811,49 @@
     reader.readAsText(file);
   }
 
-  // ---------- 图片拖拽上传 ----------
+  // ---------- 图片：拖入 / 粘贴 / 点按钮上传(所有 .img-drop 通用) ----------
+  function buildImgUploadUI(input) {
+    if (!input || input.dataset.uploadReady === '1') return;
+    input.dataset.uploadReady = '1';
+
+    var row = document.createElement('div');
+    row.className = 'img-field-row';
+    input.parentNode.insertBefore(row, input);
+    row.appendChild(input);
+
+    var pick = document.createElement('button');
+    pick.type = 'button';
+    pick.className = 'btn btn-ghost img-pick';
+    pick.innerHTML = '<i class="ri-upload-2-line"></i>上传图片';
+    row.appendChild(pick);
+
+    var file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.className = 'img-file';
+    row.appendChild(file);
+
+    pick.addEventListener('click', function () { file.click(); });
+    file.addEventListener('change', function () {
+      if (file.files && file.files[0]) readImageFile(file.files[0], input);
+      file.value = '';
+    });
+    // 直接粘贴截图
+    input.addEventListener('paste', function (e) {
+      var files = (e.clipboardData && e.clipboardData.files) || [];
+      for (var i = 0; i < files.length; i++) {
+        if (/^image\//.test(files[i].type)) {
+          e.preventDefault();
+          readImageFile(files[i], input);
+          return;
+        }
+      }
+    });
+  }
+
   function bindImageDrop() {
     $$('.img-drop').forEach(function (input) {
+      buildImgUploadUI(input);
       var target = input.dataset.dropTarget ? $('#' + input.dataset.dropTarget) : input;
       (target || input).addEventListener('dragover', function (e) {
         e.preventDefault(); this.classList.add('drop-active');
