@@ -306,7 +306,7 @@
           '<div class="n-body">' +
             '<div class="n-title">' + esc(n.title || '') + '</div>' +
             '<div class="n-desc">' + esc(n.desc || n.description || '') + '</div>' +
-            '<div class="n-meta">' + esc(n.source || '') + '</div>' +
+            '<div class="n-meta">' + esc(n.source || '') + (n.time ? '　' + esc(n.time) : '') + '</div>' +
           '</div>' +
         '</a>'
       );
