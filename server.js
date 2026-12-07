@@ -13,7 +13,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { execFile } = require('child_process');
+const { execFile, execFileSync } = require('child_process');
 const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 8900;
@@ -152,20 +152,85 @@ function publish() {
 
   return new Promise((resolve) => {
     const commitMsg = `发布：${merged.dapps.length} 个网址 / ${merged.sections.length} 个板块 (${stamp()})`;
+    // 收尾：本地提交完再尝试推送，推送失败不影响已发布的内容
+    const done = (base) => {
+      pushRemote((pr) => {
+        resolve(Object.assign({}, base, {
+          pushed: !!pr.ok,
+          pushMsg: pr.msg || '',
+          msg: base.msg + (pr.msg ? '；' + pr.msg : ''),
+        }));
+      });
+    };
     // 只提交站点目录：临时工作状态、备份、回收站一律不入库
     execFile('git', ['add', '--', '站点'], { cwd: ROOT }, (e1) => {
-      if (e1) return resolve({ ok: true, git: false, msg: '已写入文件，但 git 提交失败：' + e1.message });
+      if (e1) return done({ ok: true, git: false, msg: '已写入文件，但 git 提交失败：' + e1.message });
       execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout) => {
         if (e2) {
           // git commit 的 stdout 是回调第二个参数 stdout（不是 e2.stdout）
           const noChange = /nothing to commit|没有要提交|working tree clean/.test(String(stdout || '') + String(e2.stdout || '') + String(e2.stderr || ''));
-          return resolve({ ok: true, git: !noChange, msg: noChange ? '数据无变化，未产生新提交' : '已写入，但 git 提交失败' });
+          return done({ ok: true, git: !noChange, msg: noChange ? '数据无变化，没有产生新提交' : '已写入，但 git 提交失败' });
         }
         execFile('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }, (e3, hash) => {
-          resolve({ ok: true, git: true, commit: String(hash || '').trim(), msg: '已发布并提交' });
+          done({ ok: true, git: true, commit: String(hash || '').trim(), msg: '已发布并提交' });
         });
       });
     });
+  });
+}
+
+// ==================== 上传到 GitHub（一键发布的一部分） ====================
+// 规则：仓库接好以后，发布 = 写文件 + 提交 + 推送，Cloudflare 收到推送自己重新部署。
+// 没接仓库时不报错，只在结果里说明「这次只发布了本地」，后台弹窗会照实显示。
+function readDeployCfg() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(ROOT, '部署配置.json'), 'utf8')) || {};
+  } catch (e) { return {}; }
+}
+
+function keychainToken() {
+  try {
+    const t = execFileSync('security',
+      ['find-internet-password', '-s', 'github.com', '-l', 'corvod-backup-pat', '-w'],
+      { encoding: 'utf8', timeout: 8000 });
+    return String(t || '').trim();
+  } catch (e) { return ''; }
+}
+
+function redact(s) {
+  return String(s || '')
+    .replace(/gh[ps]_[A-Za-z0-9_]+/g, '***')
+    .replace(/https:\/\/[^@\s/]*@/g, 'https://');
+}
+
+function pushRemote(cb) {
+  const cfg = readDeployCfg();
+  if (cfg.push === false) {
+    return cb({ ok: false, skipped: true, msg: '自动上传已关闭（部署配置.json 里 push:false）' });
+  }
+  execFile('git', ['remote', 'get-url', 'origin'], { cwd: ROOT }, (e, url) => {
+    const remote = String(url || '').trim();
+    if (e || !remote) {
+      return cb({ ok: false, noRemote: true, msg: '这次只发布了本地：还没接 GitHub 仓库，所以没有上传到线上' });
+    }
+    const branch = cfg.branch || 'main';
+    let target = remote;
+    if (/^https:\/\/github\.com\//i.test(remote)) {
+      const tok = keychainToken();
+      if (!tok) return cb({ ok: false, msg: '本地已发布，但钥匙串里读不到 GitHub 令牌，没能上传' });
+      const user = cfg.user || 'Aixverse';
+      target = remote.replace(/^https:\/\/github\.com\//i, 'https://' + user + ':' + tok + '@github.com/');
+    }
+    const env = Object.assign({}, process.env);
+    delete env.NODE_OPTIONS;
+    execFile('git', ['push', target, 'HEAD:' + branch],
+      { cwd: ROOT, env, timeout: 120000, maxBuffer: 10 * 1024 * 1024 }, (err, so, se) => {
+        if (err) {
+          const raw = redact(String(se || '') + String(so || ''));
+          return cb({ ok: false, msg: '本地已发布，但上传 GitHub 失败：' + raw.slice(-300) });
+        }
+        cb({ ok: true, msg: '已上传到 GitHub，线上大约 1 分钟后自动更新' });
+      });
   });
 }
 

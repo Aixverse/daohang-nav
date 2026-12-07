@@ -1,0 +1,6 @@
+{
+  "_说明": "「一键发布」的自动上传设置。push 改成 false 就只发本地、不上传。",
+  "push": true,
+  "branch": "main",
+  "user": "Aixverse"
+}
