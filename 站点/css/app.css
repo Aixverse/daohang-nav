@@ -127,7 +127,11 @@ body.nav-collapsed .theme_info { display: none; }
   gap: 10px;
   align-items: center;
   width: 100%;
+  /* 上下留一样的空：原来上面只贴 8px、下面却空了 36px，搜索框整体偏上 */
+  margin: 14px 0;
 }
+/* 内容区第一块自带 28px 上边距，会把搜索框下方撑得更空，首块去掉 */
+#content-root > :first-child { margin-top: 0; }
 .search-row .widget_search { flex: 1; }
 
 /* ---------- 左侧导航(功能分类 + 热门/AI;去掉公链分类,调宽) ---------- */
