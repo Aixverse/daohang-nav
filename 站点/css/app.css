@@ -908,10 +908,11 @@ body.nav-collapsed .link_group_content {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 28px;
-  padding: 20px 24px;
-  min-height: 150px;
-  max-height: 150px;
+  gap: 24px;
+  padding: 0 24px;
+  height: 116px;
+  min-height: 116px;
+  max-height: 116px;
   background: var(--heo-secondbg);
 }
 .site_info_group .site_info_text {
@@ -921,7 +922,10 @@ body.nav-collapsed .link_group_content {
   max-width: 42%;
   min-width: 0;
 }
-/* 原封面撤掉后文字不再压图，改回常规对比色 */
+/* 原封面撤掉后文字不再压图，改回常规对比色（否则浅色主题下白字白底看不见） */
+.site_info_group_title {
+  color: var(--heo-fontcolor);
+}
 span.site_info_group_desc {
   color: var(--heo-secondtext);
   opacity: 1;
@@ -1030,4 +1034,42 @@ span.site_info_group_desc {
   }
   .ticker-row { height: 46px; padding: 0 12px; font-size: 12px; gap: 6px; }
   .t-row-chg { font-size: 11px; }
+}
+
+/* ---------- 主题切换按钮：桌面放侧栏底部，手机放顶栏 ---------- */
+.footer_console {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.footer-theme-btn,
+.nav-theme-btn {
+  background: transparent;
+  border: none;
+  color: var(--heo-fontcolor);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  padding: 5px 6px;
+  border-radius: 8px;
+  font-size: 17px;
+  transition: background .2s;
+}
+.footer-theme-btn:hover,
+.nav-theme-btn:hover {
+  background: var(--heo-ahoverbg);
+}
+/* 手机顶栏那颗：桌面端导航整体隐藏，这里再兜一层 */
+.nav-theme-btn { display: none; }
+@media screen and (max-width: 768px) {
+  .nav-theme-btn {
+    display: inline-flex;
+    margin-left: 4px;
+    font-size: 19px;
+    padding: 6px 8px;
+  }
 }

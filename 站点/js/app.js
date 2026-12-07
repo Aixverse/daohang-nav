@@ -32,8 +32,12 @@
   var THEME_KEY = 'web3nav_theme';
   function applyTheme(dark) {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    var btn = $('#theme-toggle');
-    if (btn) btn.innerHTML = dark ? '<i class="ri-sun-line"></i>' : '<i class="ri-moon-line"></i>';
+    var icon = dark ? '<i class="ri-sun-line"></i>' : '<i class="ri-moon-line"></i>';
+    // 桌面在侧栏底部、手机在顶栏，两个按钮同步图标
+    ['#theme-toggle', '#theme-toggle-m'].forEach(function (sel) {
+      var b = $(sel);
+      if (b) b.innerHTML = icon;
+    });
     try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) {}
   }
   function initTheme() {
@@ -1059,8 +1063,10 @@
     bindSearch();
     bindNavCollapse();
 
-    var tb = $('#theme-toggle');
-    if (tb) tb.addEventListener('click', toggleTheme);
+    ['#theme-toggle', '#theme-toggle-m'].forEach(function (sel) {
+      var b = $(sel);
+      if (b) b.addEventListener('click', toggleTheme);
+    });
 
     var showNavBtn = $('.show_nav');
     if (showNavBtn) showNavBtn.addEventListener('click', showNav);
