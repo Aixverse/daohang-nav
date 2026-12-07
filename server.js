@@ -113,16 +113,19 @@ function mergeData(base, ov) {
   const out = JSON.parse(JSON.stringify(base));
   if (!ov) return out;
   if (Array.isArray(ov.sections)) out.sections = JSON.parse(JSON.stringify(ov.sections));
-  if (ov.dapps) {
-    const dm = {};
-    (out.dapps || []).forEach((d) => { dm[d.id] = d; });
+  if (ov.dapps && Array.isArray(out.dapps)) {
+    // ★ 保留原始顺序:数字 id 若用对象键重建数组会被强制升序,等于把全站顺序重排
+    const pos = new Map();
+    out.dapps.forEach((d, i) => pos.set(String(d.id), i));
+    const added = [];
     Object.keys(ov.dapps).forEach((id) => {
       const p = ov.dapps[id];
-      if (p === null) delete dm[id];
-      else if (dm[id]) Object.assign(dm[id], p);
-      else dm[id] = p;
+      const at = pos.get(String(id));
+      if (p === null) { if (at !== undefined) out.dapps[at] = null; }
+      else if (at !== undefined) Object.assign(out.dapps[at], p);
+      else added.push(p);
     });
-    out.dapps = Object.keys(dm).map((k) => dm[k]);
+    out.dapps = out.dapps.filter(Boolean).concat(added);
   }
   if (Array.isArray(ov.banners)) out.banners = ov.banners;
   if (Array.isArray(ov.news)) out.news = ov.news;
