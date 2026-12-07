@@ -157,7 +157,8 @@ function publish() {
       if (e1) return resolve({ ok: true, git: false, msg: '已写入文件，但 git 提交失败：' + e1.message });
       execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout) => {
         if (e2) {
-          const noChange = /nothing to commit|没有要提交/.test(String(e2.stdout || '') + String(e2.stderr || ''));
+          // git commit 的 stdout 是回调第二个参数 stdout（不是 e2.stdout）
+          const noChange = /nothing to commit|没有要提交|working tree clean/.test(String(stdout || '') + String(e2.stdout || '') + String(e2.stderr || ''));
           return resolve({ ok: true, git: !noChange, msg: noChange ? '数据无变化，未产生新提交' : '已写入，但 git 提交失败' });
         }
         execFile('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }, (e3, hash) => {
