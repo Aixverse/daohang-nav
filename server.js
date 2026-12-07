@@ -130,6 +130,7 @@ function mergeData(base, ov) {
   if (Array.isArray(ov.banners)) out.banners = ov.banners;
   if (Array.isArray(ov.news)) out.news = ov.news;
   if (ov.info) out.info = ov.info;
+  if (ov.topPicks) out.topPicks = ov.topPicks;
   return out;
 }
 
