@@ -185,8 +185,12 @@
       // 计数:普通板块按 dapp.sections 归属计数;「热门」板块内容来自 home_sections(disp=7),单独统计
       var count;
       if (s.id === 'hot') {
-        var hotSec = (D.home_sections || []).find(function (x) { return x.disp === 7; });
-        count = hotSec ? (hotSec.dapps || []).length : 0;
+        // 热门页 = home_sections 所有带 dapps 的分组，去重计数（与网址管理筛选口径一致）
+        var hotAll = [];
+        (D.home_sections || []).forEach(function (h) {
+          (h.dapps || []).forEach(function (x) { hotAll.push(String(x.id || x.hid)); });
+        });
+        count = hotAll.filter(function (id, i) { return hotAll.indexOf(id) === i; }).length;
       } else if (s.id === 'collect') {
         count = 0; // 收藏是本地行为,后台无法统计
       } else {
@@ -352,12 +356,16 @@
   function renderDapps() {
     var q = ($('#dapp-search').value || '').toLowerCase();
     var sec = $('#dapp-section-filter').value;
-    // 「热门」的网址不在 dapp.sections 里，而是存在 home_sections(disp=7).dapps
-    // 先取出热门 id 集合，筛选时按 id 匹配（与板块管理里的热门计数口径一致）
+    // 「热门」页 = home_sections 里所有带 dapps 的分组（热门推荐 + 收益专区 + AI热门工具 + …），
+    // 不是一个单独的 section，网址也不在 dapp.sections 里。
+    // 收集全部分组的 id 并去重，筛选时按 id 匹配（与板块管理里的热门计数口径一致）。
     var hotIds = null;
     if (sec === 'hot') {
-      var hotSec = (D.home_sections || []).find(function (x) { return x.disp === 7; });
-      hotIds = hotSec ? (hotSec.dapps || []).map(function (x) { return String(x.id || x.hid); }) : [];
+      var ids = [];
+      (D.home_sections || []).forEach(function (h) {
+        (h.dapps || []).forEach(function (x) { ids.push(String(x.id || x.hid)); });
+      });
+      hotIds = ids.filter(function (id, i) { return ids.indexOf(id) === i; }); // 去重
     }
     var list = (D.dapps || []).filter(function (d) {
       if (sec === 'hot') {
