@@ -891,3 +891,57 @@ body.nav-collapsed .link_group_content {
   /* 后台链接(页脚)在移动端隐藏侧栏里,改为底部可达 */
   .footer_console { display: none; }
 }
+/* ---------- 顶部币价行情条 ---------- */
+.ticker-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 10px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ticker-bar::-webkit-scrollbar { display: none; }
+.ticker-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  background: var(--heo-card-bg);
+  border: var(--style-border);
+  font-size: 13px;
+  line-height: 1;
+  transition: opacity .2s;
+}
+.ticker-item.stale { opacity: .55; }
+.ticker-name {
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: .3px;
+  color: var(--heo-secondtext);
+}
+.ticker-price {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--heo-fontcolor);
+}
+.ticker-chg {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* 中国习惯：涨红跌绿 */
+.ticker-chg.up { color: #f04a63; }
+.ticker-chg.down { color: #57bd6a; }
+.ticker-empty {
+  color: var(--heo-secondtext);
+  font-size: 13px;
+  padding: 10px 2px;
+}
+@media (max-width: 768px) {
+  .ticker-bar { padding: 0 0 8px; gap: 6px; }
+  .ticker-item { padding: 6px 10px; font-size: 12px; gap: 6px; }
+  .ticker-name { font-size: 11px; }
+  .ticker-chg { font-size: 11px; }
+}

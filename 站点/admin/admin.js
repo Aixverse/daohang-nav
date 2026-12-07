@@ -145,7 +145,7 @@
   }
 
   // ---------- 视图切换 ----------
-  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', toppicks: '置顶管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', banners: 'Banner 管理', publish: '导出发布' };
+  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', banners: 'Banner 管理', publish: '导出发布' };
   function switchView(name) {
     $$('.view').forEach(function (v) { v.classList.remove('active'); });
     var el = $('#view-' + name);
@@ -764,7 +764,6 @@
       if (db) { deleteSection(db.dataset.delsec); }
     });
     $('#btn-section-add').addEventListener('click', function () { openSectionModal(null); });
-    bindTopPicks();
     bindHotPage();
     $('#section-form').addEventListener('submit', function (e) { e.preventDefault(); saveSection(); });
     $('#s-cancel').addEventListener('click', closeSectionModal);
@@ -903,111 +902,6 @@
     var ov = loadOverrides();
     ov.topPicks = tp;
     saveOverrides(ov);
-  }
-  function renderTopSectionSelect() {
-    var sel = $('#top-section');
-    if (!sel) return;
-    var cur = sel.value;
-    var html = '<option value="">选择板块</option>';
-    (D.sections || []).forEach(function (s) {
-      if (String(s.id) === 'collect') return;
-      html += '<option value="' + esc(s.id) + '">' + esc(s.title) + '</option>';
-    });
-    sel.innerHTML = html;
-    if (cur) sel.value = cur;
-  }
-  function renderTopList() {
-    var box = $('#top-list');
-    var sid = ($('#top-section') || {}).value || '';
-    if (!box) return;
-    if (!sid) { box.innerHTML = '<p style="color:var(--admin-sub)">请先选择一个板块。</p>'; return; }
-    var picks = (getTopPicks()[sid] || []).map(String);
-    var html = '<div class="top-picks-head">已置顶 <b>' + picks.length + '</b> / ' + MAX_PICKS + ' 个 · ' + esc(sectionTitle(sid)) + '</div>';
-    if (!picks.length) {
-      html += '<p style="color:var(--admin-sub)">还没有置顶。点上方「添加置顶」挑网址。</p>';
-    } else {
-      html += '<div class="top-pick-list">';
-      picks.forEach(function (id, i) {
-        var d = dappById[id];
-        html += '<div class="top-pick-item" data-pick="' + esc(id) + '">' +
-          '<span class="top-rank">' + (i + 1) + '</span>' +
-          '<span class="top-name">' + esc(d ? d.title : id) + '</span>' +
-          '<span class="top-ops">' +
-            '<button type="button" data-move="up" title="上移"' + (i === 0 ? ' disabled' : '') + '><i class="ri-arrow-up-line"></i></button>' +
-            '<button type="button" data-move="down" title="下移"' + (i === picks.length - 1 ? ' disabled' : '') + '><i class="ri-arrow-down-line"></i></button>' +
-            '<button type="button" data-move="del" title="移除"><i class="ri-close-line"></i></button>' +
-          '</span></div>';
-      });
-      html += '</div>';
-    }
-    box.innerHTML = html;
-  }
-  function openTopPickModal() {
-    var sid = ($('#top-section') || {}).value || '';
-    if (!sid) { toast('请先选择板块'); return; }
-    var picks = (getTopPicks()[sid] || []).map(String);
-    if (picks.length >= MAX_PICKS) { toast('最多只能置顶 ' + MAX_PICKS + ' 个'); return; }
-    var old = $('.top-pick-modal');
-    if (old) old.remove();
-    var candidates = (D.dapps || []).filter(function (d) {
-      return (d.sections || []).some(function (s) { return String(s) === sid; }) && picks.indexOf(String(d.id)) < 0;
-    });
-    var listHtml = candidates.map(function (d) {
-      return '<div class="top-cand" data-cand="' + esc(d.id) + '"><span>' + esc(d.title) + '</span><button type="button">添加</button></div>';
-    }).join('');
-    var m = document.createElement('div');
-    m.className = 'tp-modal-mask top-pick-modal';
-    m.innerHTML = '<div class="tp-modal"><button class="tp-modal-close"><i class="ri-close-line"></i></button>' +
-      '<div class="tp-modal-header"><h3>添加置顶 · ' + esc(sectionTitle(sid)) + '</h3></div>' +
-      '<div class="tp-modal-body"><input type="text" class="top-cand-search" placeholder="搜索网址名称..." />' +
-      '<div class="top-cand-list">' + (listHtml || '<p style="color:var(--admin-sub)">该板块暂无可选网址</p>') + '</div></div></div>';
-    document.body.appendChild(m);
-    m.querySelector('.tp-modal-close').addEventListener('click', function () { m.remove(); });
-    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
-    var si = m.querySelector('.top-cand-search');
-    si.addEventListener('input', function () {
-      var q = si.value.trim().toLowerCase();
-      $$('.top-cand', m).forEach(function (row) {
-        row.style.display = row.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none';
-      });
-    });
-    $$('.top-cand button', m).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var id = b.closest('.top-cand').dataset.cand;
-        var all = getTopPicks();
-        var arr = all[sid] || [];
-        if (arr.map(String).indexOf(String(id)) < 0) arr.push(String(id));
-        all[sid] = arr;
-        setTopPicks(all);
-        m.remove();
-        renderTopList();
-        toast('已添加置顶');
-      });
-    });
-  }
-  function bindTopPicks() {
-    var sel = $('#top-section');
-    if (sel) sel.addEventListener('change', renderTopList);
-    var add = $('#top-add');
-    if (add) add.addEventListener('click', openTopPickModal);
-    var box = $('#top-list');
-    if (box) box.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-move]');
-      if (!b) return;
-      var sid = sel.value;
-      var id = b.closest('[data-pick]').dataset.pick;
-      var all = getTopPicks();
-      var arr = (all[sid] || []).map(String);
-      var i = arr.indexOf(String(id));
-      if (i < 0) return;
-      var op = b.dataset.move;
-      if (op === 'del') arr.splice(i, 1);
-      else if (op === 'up' && i > 0) { var t = arr[i - 1]; arr[i - 1] = arr[i]; arr[i] = t; }
-      else if (op === 'down' && i < arr.length - 1) { var t2 = arr[i + 1]; arr[i + 1] = arr[i]; arr[i] = t2; }
-      all[sid] = arr;
-      setTopPicks(all);
-      renderTopList();
-    });
   }
 
   // ===================================================================
@@ -1212,8 +1106,6 @@
     renderDashboard();
     renderSections();
     renderSectionFilter();
-    renderTopSectionSelect();
-    renderTopList();
     renderHotGroups();
     renderDapps();
     renderBanners();
