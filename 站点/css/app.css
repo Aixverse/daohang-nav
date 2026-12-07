@@ -180,11 +180,11 @@ body.nav-collapsed .nav_list { width: 64px; max-width: 64px; min-width: 64px; }
   background: var(--heo-secondbg);
 }
 .banner-box .banner-slide { display: block; }
-.banner-box img { width: 100%; height: 160px; object-fit: cover; display: block; border-radius: 16px; }
+.banner-box img { width: 100%; aspect-ratio: 4 / 1; height: auto; object-fit: cover; display: block; border-radius: 16px; }
 .banner-box a { display: block; }
 /* 单侧无图时,另一侧满宽 */
 .banner-box:only-child { max-width: 100%; }
-.banner-box:only-child img { height: 200px; }
+.banner-box:only-child img { aspect-ratio: 6 / 1; max-height: 260px; }
 /* 轮播框:横向滑动 */
 .banner-box.carousel { overflow: hidden; }
 .banner-box-track {
@@ -824,8 +824,8 @@ body.nav-collapsed .link_group_content {
   #banner-slot { padding: 0 16px; }
   .banner-wrap { flex-direction: column; gap: 10px; }
   .banner-box { flex: none; width: 100%; border-radius: 12px; }
-  .banner-box img { width: 100%; height: auto; border-radius: 12px; }
-  .banner-box:only-child img { height: auto; }
+  .banner-box img { width: 100%; height: auto; aspect-ratio: 4 / 1; border-radius: 12px; }
+  .banner-box:only-child img { aspect-ratio: 4 / 1; max-height: none; }
 
   /* 搜索框:保持全宽可用(缩小) */
   .search-row { padding: 0 16px; }
