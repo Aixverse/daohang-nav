@@ -503,3 +503,48 @@ html[data-theme="dark"] .badge.warn { background: #3a2426; color: #f08b8b; }
   background: transparent; border-radius: 5px; padding: 3px 10px; cursor: pointer; font-size: 12px;
 }
 .top-cand button:hover { background: var(--admin-primary, #5b7cfa); color: #fff; }
+
+/* 网址管理里的置顶名次输入框 */
+.t-top { width: 78px; }
+.top-rank-input {
+  width: 62px; padding: 5px 7px; text-align: center;
+  border: 1px solid var(--admin-border); border-radius: 6px;
+  background: var(--admin-hover); color: var(--admin-text); font-size: 13px;
+}
+.top-rank-input:focus { outline: none; border-color: var(--admin-primary, #5b7cfa); }
+.top-rank-input::placeholder { color: var(--admin-sub, #888); }
+
+/* ---------- 热门页管理 ---------- */
+.hot-group {
+  border: 1px solid var(--admin-border); border-radius: 10px;
+  margin-bottom: 14px; padding: 12px 14px; background: var(--admin-hover);
+}
+.hot-group-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hot-group-head .drag-handle { cursor: grab; color: var(--admin-sub); font-size: 16px; padding: 0 2px; }
+.hot-group-no {
+  flex: 0 0 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 6px;
+  background: var(--admin-primary, #5b7cfa); color: #fff; font-size: 12px; font-weight: 700;
+}
+.hot-title, .hot-desc {
+  border: 1px solid var(--admin-border); border-radius: 6px;
+  background: var(--admin-bg); color: var(--admin-text); padding: 6px 9px; font-size: 13px;
+}
+.hot-title { flex: 0 1 220px; font-weight: 600; }
+.hot-desc { flex: 1 1 240px; }
+.hot-title:disabled, .hot-desc:disabled { opacity: .6; }
+.hot-group-ops { margin-left: auto; display: flex; gap: 3px; }
+.hot-items {
+  margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--admin-border);
+  display: flex; flex-direction: column; gap: 3px;
+}
+.hot-item { display: flex; align-items: center; gap: 8px; padding: 5px 4px; font-size: 13px; }
+.hot-item-no { flex: 0 0 22px; text-align: center; color: var(--admin-sub); }
+.hot-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hot-item-ops { display: flex; gap: 2px; }
+.hot-item-ops button {
+  border: none; background: transparent; color: var(--admin-sub);
+  cursor: pointer; padding: 2px 5px; border-radius: 4px; font-size: 14px;
+}
+.hot-item-ops button:hover:not(:disabled) { background: var(--admin-border); color: var(--admin-text); }
+.hot-item-ops button:disabled { opacity: .3; cursor: default; }
+.hot-add-item { align-self: flex-start; margin-top: 6px; padding: 5px 12px; font-size: 12px; }

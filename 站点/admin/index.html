@@ -29,6 +29,7 @@
         <a href="#dashboard" class="nav-link active" data-view="dashboard"><i class="ri-dashboard-3-line"></i>概览</a>
         <a href="#sections" class="nav-link" data-view="sections"><i class="ri-price-tag-3-line"></i>板块管理</a>
         <a href="#toppicks" class="nav-link" data-view="toppicks"><i class="ri-star-smile-line"></i>置顶管理</a>
+        <a href="#hotpage" class="nav-link" data-view="hotpage"><i class="ri-layout-grid-2-line"></i>热门页管理</a>
         <a href="#dapps" class="nav-link" data-view="dapps"><i class="ri-apps-2-line"></i>网址管理</a>
         <a href="#add" class="nav-link" data-view="add"><i class="ri-add-circle-line"></i>添加 / 编辑</a>
         <a href="#banners" class="nav-link" data-view="banners"><i class="ri-image-2-line"></i>Banner 管理</a>
@@ -101,6 +102,21 @@
           </div>
         </section>
 
+        <!-- 热门页管理 -->
+        <section class="view" id="view-hotpage">
+          <div class="panel">
+            <div class="panel-title">
+              <i class="ri-layout-grid-2-line"></i>热门页管理（首页分组）
+              <span class="panel-tip">首页=热门页。这里编辑每个分组的标题、简介和里面的网址；拖动 ⋮⋮ 调整分组顺序。改动保存后点「一键发布」生效。</span>
+            </div>
+            <div class="toolbar">
+              <button class="btn btn-primary" id="hot-add-group"><i class="ri-add-line"></i>新增分组</button>
+              <button class="btn" id="hot-reset"><i class="ri-undo-line"></i>恢复默认</button>
+            </div>
+            <div class="panel-body" id="hot-groups"></div>
+          </div>
+        </section>
+
         <!-- 网址管理 -->
         <section class="view" id="view-dapps">
           <div class="panel">
@@ -115,7 +131,7 @@
             <div class="table-wrap">
               <table class="data-table" id="dapp-table">
                 <thead>
-                  <tr><th>编号</th><th>logo</th><th>名称</th><th>链接</th><th>板块</th><th>链</th><th>风险</th><th>操作</th></tr>
+                  <tr><th>编号</th><th>logo</th><th>名称</th><th>链接</th><th>板块</th><th>链</th><th>风险</th><th id="th-top">置顶名次</th><th>操作</th></tr>
                 </thead>
                 <tbody id="dapp-tbody"></tbody>
               </table>

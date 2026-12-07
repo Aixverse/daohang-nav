@@ -94,6 +94,7 @@
     }
     if (Array.isArray(ov.banners)) out.banners = ov.banners;
     if (Array.isArray(ov.news)) out.news = ov.news;
+    if (Array.isArray(ov.home_sections)) out.home_sections = JSON.parse(JSON.stringify(ov.home_sections));
     if (ov.info) out.info = ov.info;
     if (ov.topPicks) out.topPicks = ov.topPicks;
     return out;
@@ -144,7 +145,7 @@
   }
 
   // ---------- 视图切换 ----------
-  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', toppicks: '置顶管理', dapps: '网址管理', add: '添加 / 编辑', banners: 'Banner 管理', publish: '导出发布' };
+  var VIEW_TITLES = { dashboard: '概览', sections: '板块管理', toppicks: '置顶管理', hotpage: '热门页管理', dapps: '网址管理', add: '添加 / 编辑', banners: 'Banner 管理', publish: '导出发布' };
   function switchView(name) {
     $$('.view').forEach(function (v) { v.classList.remove('active'); });
     var el = $('#view-' + name);
@@ -382,6 +383,10 @@
     var limit = sec ? 1e9 : 400;
     var shown = list.slice(0, limit);
     $('#dapp-count').textContent = '共 ' + total + ' 个' + (total > limit ? '(显示前 ' + limit + ',请用搜索/筛选缩小范围)' : '');
+    // 置顶名次输入框：只有选了具体板块（非全部/热门）才有明确目标板块
+    var canTop = !!sec && sec !== 'hot';
+    var picks = canTop ? (getTopPicks()[sec] || []).map(String) : [];
+    $('#th-top').style.display = canTop ? '' : 'none';
     $('#dapp-tbody').innerHTML = shown.map(function (d, i) {
       var secs = (d.sections || []).slice(0, 3).map(function (id) {
         return '<span class="badge">' + esc(sectionTitle(id)) + '</span>';
@@ -391,6 +396,10 @@
         : d.risk === 'off' ? '<span class="badge">无风险</span>'
         : '<span class="badge">跟随板块</span>';
       var icon = d.icon || 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(d.url) + '&sz=64';
+      var rank = picks.indexOf(String(d.id));
+      var topCell = canTop
+        ? '<td class="t-top"><input type="number" min="1" max="' + MAX_PICKS + '" class="top-rank-input" data-top="' + esc(d.id) + '" placeholder="—" title="填 1~' + MAX_PICKS + ' 置顶，清空取消" value="' + (rank >= 0 ? (rank + 1) : '') + '"/></td>'
+        : '<td class="t-top" style="display:none"></td>';
       return '<tr>' +
         '<td class="t-idx">' + (i + 1) + '</td>' +
         '<td><img class="t-logo" src="' + esc(icon) + '" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'"/></td>' +
@@ -399,6 +408,7 @@
         '<td>' + secs + '</td>' +
         '<td>' + chains + '</td>' +
         '<td>' + risk + '</td>' +
+        topCell +
         '<td><div class="row-actions">' +
           '<button class="icon-btn" data-edit="' + esc(d.id) + '" title="编辑"><i class="ri-edit-line"></i></button>' +
           '<button class="icon-btn danger" data-del="' + esc(d.id) + '" title="删除"><i class="ri-delete-bin-line"></i></button>' +
@@ -645,7 +655,7 @@
       }).catch(function () {});
     }
     refresh(); rebuildIndex(); rebuildSectionIndex();
-    renderDashboard(); renderSections(); renderDapps(); renderBanners(); renderSectionFilter();
+    renderDashboard(); renderSections(); renderDapps(); renderBanners(); renderSectionFilter(); renderHotGroups();
     resetForm();
     toast('已恢复初始状态');
   }
@@ -665,13 +675,14 @@
           if (Array.isArray(data.sections)) ov.sections = data.sections;
           if (Array.isArray(data.banners)) ov.banners = data.banners;
           if (Array.isArray(data.news)) ov.news = data.news;
+          if (Array.isArray(data.home_sections)) ov.home_sections = data.home_sections;
           if (data.info) ov.info = data.info;
         } else {
           ov = data;
         }
         saveOverrides(ov);
         refresh(); rebuildIndex(); rebuildSectionIndex();
-        renderDashboard(); renderSections(); renderDapps(); renderBanners(); renderSectionFilter();
+        renderDashboard(); renderSections(); renderDapps(); renderBanners(); renderSectionFilter(); renderHotGroups();
         toast('已导入');
       } catch (err) {
         toast('导入失败: ' + err.message);
@@ -754,6 +765,7 @@
     });
     $('#btn-section-add').addEventListener('click', function () { openSectionModal(null); });
     bindTopPicks();
+    bindHotPage();
     $('#section-form').addEventListener('submit', function (e) { e.preventDefault(); saveSection(); });
     $('#s-cancel').addEventListener('click', closeSectionModal);
     $$('#section-modal [data-close]').forEach(function (b) {
@@ -773,6 +785,36 @@
         if (d) { fillForm(d); switchView('add'); }
       }
       if (db) deleteDapp(db.dataset.del);
+    });
+    // 置顶名次输入：填 1~10 置顶到该位置（原位置顺延），清空则取消置顶
+    $('#dapp-tbody').addEventListener('change', function (e) {
+      var inp = e.target.closest('.top-rank-input');
+      if (!inp) return;
+      var sid = $('#dapp-section-filter').value;
+      if (!sid || sid === 'hot') return;
+      var id = String(inp.dataset.top);
+      var raw = String(inp.value || '').trim();
+      var all = getTopPicks();
+      var arr = (all[sid] || []).map(String);
+      var at = arr.indexOf(id);
+      if (raw === '') {
+        if (at >= 0) { arr.splice(at, 1); all[sid] = arr; setTopPicks(all); toast('已取消置顶'); }
+        renderDapps();
+        return;
+      }
+      var rank = parseInt(raw, 10);
+      if (!isFinite(rank) || rank < 1 || rank > MAX_PICKS) {
+        toast('请填 1~' + MAX_PICKS + ' 的数字'); renderDapps(); return;
+      }
+      // 先移除旧位置，再插到目标名次
+      if (at >= 0) arr.splice(at, 1);
+      arr.splice(Math.min(rank - 1, arr.length), 0, id);
+      // 最多保留前 10
+      all[sid] = arr.slice(0, MAX_PICKS);
+      setTopPicks(all);
+      refresh(); rebuildIndex();
+      renderDapps();
+      toast('已置顶到 ' + sid + ' 第 ' + rank + ' 位');
     });
     $('#dapp-form').addEventListener('submit', function (e) { e.preventDefault(); submitDapp(); });
     $('#f-reset').addEventListener('click', resetForm);
@@ -968,6 +1010,202 @@
     });
   }
 
+  // ===================================================================
+  // 热门页管理（首页 home_sections）
+  // 数据存在覆盖层 ov.home_sections；banner(disp=5) 和资讯(disp=1) 块
+  // 不在这里改网址（banner 由 Banner 管理管，资讯是自动抓取的）。
+  // ===================================================================
+  function getHomeSections() {
+    var ov = loadOverrides();
+    return Array.isArray(ov.home_sections) ? JSON.parse(JSON.stringify(ov.home_sections))
+                                           : JSON.parse(JSON.stringify(D.home_sections || []));
+  }
+  function setHomeSections(list) {
+    var ov = loadOverrides();
+    ov.home_sections = list;
+    saveOverrides(ov);
+  }
+  function hotGroupLabel(h, i) {
+    return h.t || h.title || (h.disp === 7 ? '热门推荐' : h.disp === 5 ? 'Banner' : h.disp === 1 ? '最新资讯' : '分组 ' + (i + 1));
+  }
+  function renderHotGroups() {
+    var box = $('#hot-groups');
+    if (!box) return;
+    var list = getHomeSections();
+    if (!list.length) { box.innerHTML = '<p style="color:var(--admin-sub)">还没有分组，点「新增分组」开始。</p>'; return; }
+    var html = '';
+    list.forEach(function (h, i) {
+      var isBanner = h.disp === 5;
+      var isNews = h.disp === 1;
+      var dapps = h.dapps || [];
+      var tag = isBanner ? '<span class="badge">Banner位</span>' : isNews ? '<span class="badge">资讯(自动抓取)</span>' : '';
+      html += '<div class="hot-group" data-gi="' + i + '">' +
+        '<div class="hot-group-head">' +
+          '<span class="drag-handle" draggable="true" data-hot-drag="' + i + '" title="拖动调整分组顺序"><i class="ri-draggable"></i></span>' +
+          '<span class="hot-group-no">' + (i + 1) + '</span>' +
+          '<input type="text" class="hot-title" data-gi="' + i + '" value="' + esc(h.t || h.title || '') + '" placeholder="分组标题" ' + (isNews || isBanner ? 'disabled' : '') + '/>' +
+          '<input type="text" class="hot-desc" data-gi="' + i + '" value="' + esc(h.c || h.content || '') + '" placeholder="分组简介（可留空）" ' + (isNews || isBanner ? 'disabled' : '') + '/>' +
+          tag +
+          '<span class="hot-group-ops">' +
+            '<button type="button" class="icon-btn" data-hot-move="up" data-gi="' + i + '" title="上移分组"' + (i === 0 ? ' disabled' : '') + '><i class="ri-arrow-up-line"></i></button>' +
+            '<button type="button" class="icon-btn" data-hot-move="down" data-gi="' + i + '" title="下移分组"' + (i === list.length - 1 ? ' disabled' : '') + '><i class="ri-arrow-down-line"></i></button>' +
+            '<button type="button" class="icon-btn danger" data-hot-delgroup="' + i + '" title="删除分组"><i class="ri-delete-bin-line"></i></button>' +
+          '</span>' +
+        '</div>';
+      if (!isBanner && !isNews) {
+        html += '<div class="hot-items">';
+        dapps.forEach(function (d, j) {
+          var nm = d.title || (dappById[String(d.id || d.hid)] || {}).title || String(d.id || d.hid);
+          html += '<div class="hot-item" data-gi="' + i + '" data-dj="' + j + '">' +
+            '<span class="hot-item-no">' + (j + 1) + '</span>' +
+            '<span class="hot-item-name">' + esc(nm) + '</span>' +
+            '<span class="hot-item-ops">' +
+              '<button type="button" data-item-move="up" title="上移"' + (j === 0 ? ' disabled' : '') + '><i class="ri-arrow-up-line"></i></button>' +
+              '<button type="button" data-item-move="down" title="下移"' + (j === dapps.length - 1 ? ' disabled' : '') + '><i class="ri-arrow-down-line"></i></button>' +
+              '<button type="button" data-item-move="del" title="移除"><i class="ri-close-line"></i></button>' +
+            '</span></div>';
+        });
+        html += '<button type="button" class="btn hot-add-item" data-hot-additem="' + i + '"><i class="ri-add-line"></i>添加网址</button></div>';
+      }
+      html += '</div>';
+    });
+    box.innerHTML = html;
+    bindHotDrag();
+  }
+  function bindHotDrag() {
+    var handles = $$('[data-hot-drag]');
+    var dragIdx = null;
+    handles.forEach(function (h) {
+      h.addEventListener('dragstart', function () { dragIdx = Number(h.dataset.hotDrag); });
+    });
+    $$('.hot-group').forEach(function (g) {
+      g.addEventListener('dragover', function (e) { e.preventDefault(); });
+      g.addEventListener('drop', function (e) {
+        e.preventDefault();
+        if (dragIdx == null) return;
+        var to = Number(g.dataset.gi);
+        if (to === dragIdx) return;
+        var list = getHomeSections();
+        var moved = list.splice(dragIdx, 1)[0];
+        list.splice(to, 0, moved);
+        setHomeSections(list);
+        refresh();
+        renderHotGroups();
+        dragIdx = null;
+        toast('分组顺序已调整');
+      });
+    });
+  }
+  function openHotPickModal(gi) {
+    var list = getHomeSections();
+    var h = list[gi];
+    if (!h) return;
+    var exist = (h.dapps || []).map(function (x) { return String(x.id || x.hid); });
+    var cands = (D.dapps || []).filter(function (d) { return exist.indexOf(String(d.id)) < 0; });
+    var old = $('.hot-pick-modal');
+    if (old) old.remove();
+    var m = document.createElement('div');
+    m.className = 'tp-modal-mask hot-pick-modal';
+    m.innerHTML = '<div class="tp-modal"><button class="tp-modal-close"><i class="ri-close-line"></i></button>' +
+      '<div class="tp-modal-header"><h3>添加网址 · ' + esc(hotGroupLabel(h, gi)) + '</h3></div>' +
+      '<div class="tp-modal-body"><input type="text" class="top-cand-search" placeholder="搜索网址名称..." />' +
+      '<div class="top-cand-list">' + cands.map(function (d) {
+        return '<div class="top-cand" data-cand="' + esc(d.id) + '"><span>' + esc(d.title) + '</span><button type="button">添加</button></div>';
+      }).join('') + '</div></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('.tp-modal-close').addEventListener('click', function () { m.remove(); });
+    m.addEventListener('click', function (e) { if (e.target === m) m.remove(); });
+    var si = m.querySelector('.top-cand-search');
+    si.addEventListener('input', function () {
+      var q = si.value.trim().toLowerCase();
+      $$('.top-cand', m).forEach(function (row) { row.style.display = row.textContent.toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
+    });
+    $$('.top-cand button', m).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.closest('.top-cand').dataset.cand;
+        var d = dappById[String(id)];
+        var cur = getHomeSections();
+        cur[gi].dapps = cur[gi].dapps || [];
+        cur[gi].dapps.push(d ? JSON.parse(JSON.stringify(d)) : { id: id, title: id, url: '' });
+        setHomeSections(cur);
+        m.remove();
+        renderHotGroups();
+        toast('已添加网址');
+      });
+    });
+  }
+  function bindHotPage() {
+    var addG = $('#hot-add-group');
+    if (addG) addG.addEventListener('click', function () {
+      var list = getHomeSections();
+      list.push({ t: '新分组', c: '', dt: 0, disp: 2, dapps: [] });
+      setHomeSections(list);
+      renderHotGroups();
+      toast('已新增分组，改标题后记得发布');
+    });
+    var reset = $('#hot-reset');
+    if (reset) reset.addEventListener('click', function () {
+      if (!confirm('恢复热门页到初始状态？你在这一页做的改动会被清掉。')) return;
+      var ov = loadOverrides();
+      delete ov.home_sections;
+      saveOverrides(ov);
+      refresh(); rebuildIndex();
+      renderHotGroups();
+      toast('已恢复默认');
+    });
+    var box = $('#hot-groups');
+    if (!box) return;
+    // 标题/简介改动
+    box.addEventListener('change', function (e) {
+      var inp = e.target.closest('.hot-title, .hot-desc');
+      if (!inp) return;
+      var gi = Number(inp.dataset.gi);
+      var list = getHomeSections();
+      var h = list[gi];
+      if (!h) return;
+      if (inp.classList.contains('hot-title')) { if ('t' in h) h.t = inp.value; else h.title = inp.value; }
+      else { if ('c' in h) h.c = inp.value; else h.content = inp.value; }
+      setHomeSections(list);
+      toast('已保存');
+    });
+    // 各类按钮
+    box.addEventListener('click', function (e) {
+      var list = getHomeSections();
+      var g = e.target.closest('[data-gi]');
+      var b;
+      // 删除分组
+      b = e.target.closest('[data-hot-delgroup]');
+      if (b) {
+        var dgi = Number(b.dataset.hotdelgroup);
+        if (!confirm('删除分组「' + hotGroupLabel(list[dgi], dgi) + '」？')) return;
+        list.splice(dgi, 1); setHomeSections(list); refresh(); renderHotGroups(); toast('已删除分组'); return;
+      }
+      // 上移/下移分组
+      b = e.target.closest('[data-hot-move]');
+      if (b) {
+        var gi = Number(b.dataset.gi), op = b.dataset.hotMove;
+        if (op === 'up' && gi > 0) { var t = list[gi - 1]; list[gi - 1] = list[gi]; list[gi] = t; }
+        else if (op === 'down' && gi < list.length - 1) { var t2 = list[gi + 1]; list[gi + 1] = list[gi]; list[gi] = t2; }
+        setHomeSections(list); refresh(); renderHotGroups(); return;
+      }
+      // 添加网址
+      b = e.target.closest('[data-hot-additem]');
+      if (b) { openHotPickModal(Number(b.dataset.hotAdditem)); return; }
+      // 分组内网址上移/下移/删除
+      b = e.target.closest('[data-item-move]');
+      if (b) {
+        var item = b.closest('.hot-item');
+        var igi = Number(item.dataset.gi), dj = Number(item.dataset.dj), op2 = b.dataset.itemMove;
+        var arr = list[igi].dapps || [];
+        if (op2 === 'del') arr.splice(dj, 1);
+        else if (op2 === 'up' && dj > 0) { var x = arr[dj - 1]; arr[dj - 1] = arr[dj]; arr[dj] = x; }
+        else if (op2 === 'down' && dj < arr.length - 1) { var y = arr[dj + 1]; arr[dj + 1] = arr[dj]; arr[dj] = y; }
+        list[igi].dapps = arr;
+        setHomeSections(list); refresh(); renderHotGroups(); return;
+      }
+    });
+  }
+
   // ---------- 初始化 ----------
   function renderAll() {
     refresh(); rebuildIndex(); rebuildSectionIndex();
@@ -976,6 +1214,7 @@
     renderSectionFilter();
     renderTopSectionSelect();
     renderTopList();
+    renderHotGroups();
     renderDapps();
     renderBanners();
     renderFooterForm();
