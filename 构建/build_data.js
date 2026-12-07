@@ -322,6 +322,31 @@ try {
   console.warn('  资讯: 读取 news_latest.json 失败，回退旧快照:', e.message);
 }
 
+// ---------- 数据清洗 ----------
+// 1) tp:// 是 TokenPocket 客户端内部跳转，网页上点了没任何反应 → 去掉
+// 2) 缺协议的裸域名（daos.fun / t.me/xxx）补 https://，否则点了不跳
+// 3) 标题 + 链接完全相同的重复项只留第一条
+(function cleanDapps() {
+  const before = dapps.length;
+  dapps.forEach(d => {
+    let u = (d.url || '').trim();
+    if (u && !/^[a-z][a-z0-9+.-]*:\/\//i.test(u) && /^[\w.-]+\.[a-z]{2,}([/?#].*)?$/i.test(u)) {
+      d.url = 'https://' + u;
+    }
+  });
+  const noTp = dapps.filter(d => !/^tp:\/\//i.test(String(d.url || '').trim()));
+  const seen = new Set();
+  const uniq = noTp.filter(d => {
+    const k = (d.title || '').trim() + '|' + String(d.url || '').trim().replace(/\/+$/, '');
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  dapps.length = 0;
+  dapps.push(...uniq);
+  console.log('  清洗: ' + before + ' → ' + dapps.length + ' 条（去掉 tp:// 内部跳转与完全重复项）');
+})();
+
 // ---------- 组装 ----------
 const NAV_DATA = {
   version: 2,

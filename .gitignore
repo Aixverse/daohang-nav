@@ -3,4 +3,5 @@ node_modules/
 备份/*.zip
 回收站/
 数据备份/
-数据/
+数据/nav_data.json
+.wrangler/

@@ -1,0 +1,271 @@
+{
+  "news": [
+    {
+      "title": "Paxos 为 USDG 和代币化黄金推出自有跨链桥",
+      "desc": "ChainCatcher 消息，据 The Defiant 报道，Paxos 已推出自有跨链桥，用于支持其发行的稳定币 USDG 以及与黄金挂钩的代币化资产在多个区块链之间转移。该桥由 Paxos 自行运营，旨在减少对第三方跨链基础设施的依赖，并为机构用户提供更可控的资产跨链通道。Paxos 表示，自有桥将首先服务于 USDG 和代币化黄金产品，后续可能扩展至更多资产。此举反映出稳定币发行方和资产代币化平台正加快构建专属跨链能力，以提升互操作性、合规控制与运营透明度。",
+      "content": "ChainCatcher 消息，据 The Defiant 报道，Paxos 已推出自有跨链桥，用于支持其发行的稳定币 USDG 以及与黄金挂钩的代币化资产在多个区块链之间转移。该桥由 Paxos 自行运营，旨在减少对第三方跨链基础设施的依赖，并为机构用户提供更可控的资产跨链通道。Paxos 表示，自有桥将首先服务于 USDG 和代币化黄金产品，后续可能扩展至更多资产。此举反映出稳定币发行方和资产代币化平台正加快构建专属跨链能力，以提升互操作性、合规控制与运营透明度。",
+      "source": "链捕手ChainCatcher",
+      "url": "https://www.chaincatcher.com/article/2311035",
+      "img": "",
+      "time": "2026-12-08 00:35:33"
+    },
+    {
+      "title": "数据：贝莱德 ETF 地址过去 3 小时向 Coinbase Prime 转移 6.6 亿美元 BTC 与 ETH",
+      "desc": "ChainCatcher 消息，据 Onchain Lens 监测，贝莱德在过去 3 小时内转移了 11,179 枚 BTC（约 5.2455 亿美元）及 92,092 枚 ETH（约 1.3511 亿美元），合计价值约 6.5966 亿美元。",
+      "content": "ChainCatcher 消息，据 Onchain Lens 监测，贝莱德在过去 3 小时内转移了 11,179 枚 BTC（约 5.2455 亿美元）及 92,092 枚 ETH（约 1.3511 亿美元），合计价值约 6.5966 亿美元。",
+      "source": "链捕手ChainCatcher",
+      "url": "https://www.chaincatcher.com/article/2311027",
+      "img": "",
+      "time": "2026-12-07 23:27:46"
+    },
+    {
+      "title": "彭博全球 ETF 研究主管：比特币是反弹之王，已熬过 7 次逾 50% 回撤",
+      "desc": "ChainCatcher 消息，彭博全球 ETF 研究主管 Eric Balchunas 发文表示，比特币是反弹之王，因此他不会在下跌时跟风唱衰或落井下石。他称，比特币已熬过 7 次幅度达到或超过 50% 的回撤，并认为这一记录令人难以置信。Eric Balchunas 还将比特币与郁金香对比，称郁金香是挨了一拳就结束。他表示，自己能找到的、记录最接近比特币的是苹果与亚马逊，并询问是否还有其他资产属于他所称的 Rocky Balboa Club。",
+      "content": "ChainCatcher 消息，彭博全球 ETF 研究主管 Eric Balchunas 发文表示，比特币是反弹之王，因此他不会在下跌时跟风唱衰或落井下石。他称，比特币已熬过 7 次幅度达到或超过 50% 的回撤，并认为这一记录令人难以置信。Eric Balchunas 还将比特币与郁金香对比，称郁金香是挨了一拳就结束。他表示，自己能找到的、记录最接近比特币的是苹果与亚马逊，并询问是否还有其他资产属于他所称的 Rocky Balboa Club。",
+      "source": "链捕手ChainCatcher",
+      "url": "https://www.chaincatcher.com/article/2311025",
+      "img": "",
+      "time": "2026-12-07 23:14:36"
+    },
+    {
+      "title": "比特币后量子签名方案得到贝莱德、Coinbase 等机构支持",
+      "desc": "ChainCatcher 消息，据官方消息，比特币安全联盟（Bitcoin Security Consortium）发文表示，联盟成员支持比特币开发者 12 月 3 日提出的计划，即优先让比特币可以使用后量子签名。联盟成员将出资支持这些提案，并参与审查和测试，同时尊重比特币贡献者的独立性和开放的开发流程。\n\n此外，成员将调整各自的内部系统，并与供应商合作确保兼容；如果相关变更达成共识，成员将投入工程和密码学资源，推动整个生态尽快部署。此次声明的签署方为 Anchorage Digital、ARK Invest、贝莱德、Block、Blockstream、Coinbase、富达数字资产、Galaxy 和 Strategy。",
+      "content": "ChainCatcher 消息，据官方消息，比特币安全联盟（Bitcoin Security Consortium）发文表示，联盟成员支持比特币开发者 12 月 3 日提出的计划，即优先让比特币可以使用后量子签名。联盟成员将出资支持这些提案，并参与审查和测试，同时尊重比特币贡献者的独立性和开放的开发流程。\n\n此外，成员将调整各自的内部系统，并与供应商合作确保兼容；如果相关变更达成共识，成员将投入工程和密码学资源，推动整个生态尽快部署。此次声明的签署方为 Anchorage Digital、ARK Invest、贝莱德、Block、Blockstream、Coinbase、富达数字资产、Galaxy 和 Strategy。",
+      "source": "链捕手ChainCatcher",
+      "url": "https://www.chaincatcher.com/article/2311024",
+      "img": "",
+      "time": "2026-12-07 23:13:01"
+    },
+    {
+      "title": "路透社：阿布扎比监管机构正审查币安治理及业务外包，并评估其冷热钱包比例",
+      "desc": "ChainCatcher 消息，据路透社报道，币安的主要监管机构阿布扎比金融服务监管局（FSRA）授权与金融科技部高级执行董事 Wai Lum Kwok 表示，FSRA 正在审查币安的公司治理及业务外包情况，同时评估其冷钱包与热钱包的比例是否合理，称被盗事件是“非常严重的事件”。\n\n他表示，币安高级管理层需要更多参与供应商审批和保障措施等日常运营决策；此次事件中没有密钥被盗，币安正寻求网络安全专家等第三方意见以验证事后采取的措施。\n\n币安联席首席执行官 Richard Teng 在同一活动上表示，公司已投入大量资金保护系统，但人为因素仍是薄弱环节，员工下载恶意软件、参加虚假招聘面试暴露了漏洞。",
+      "content": "ChainCatcher 消息，据路透社报道，币安的主要监管机构阿布扎比金融服务监管局（FSRA）授权与金融科技部高级执行董事 Wai Lum Kwok 表示，FSRA 正在审查币安的公司治理及业务外包情况，同时评估其冷钱包与热钱包的比例是否合理，称被盗事件是“非常严重的事件”。\n\n他表示，币安高级管理层需要更多参与供应商审批和保障措施等日常运营决策；此次事件中没有密钥被盗，币安正寻求网络安全专家等第三方意见以验证事后采取的措施。\n\n币安联席首席执行官 Richard Teng 在同一活动上表示，公司已投入大量资金保护系统，但人为因素仍是薄弱环节，员工下载恶意软件、参加虚假招聘面试暴露了漏洞。",
+      "source": "链捕手ChainCatcher",
+      "url": "https://www.chaincatcher.com/article/2311023",
+      "img": "",
+      "time": "2026-12-07 23:10:44"
+    },
+    {
+      "title": "洲际交易所旗下 ICE Futures U.S. 向 CFTC 提交申请，拟允许期货经纪商接受 USDC 作抵押品",
+      "desc": "ChainCatcher 消息，Fox Business 加密记者在 X 平台发文表示，ICE Futures U.S. 已向美国商品期货交易委员会（CFTC）提交申请，拟允许期货经纪商接受客户以 USDC 作为部分加密货币期货交易的抵押品。\n\nCFTC 于周日收到该申请，并将其列入为期 10 天的审查。",
+      "content": "ChainCatcher 消息，Fox Business 加密记者在 X 平台发文表示，ICE Futures U.S. 已向美国商品期货交易委员会（CFTC）提交申请，拟允许期货经纪商接受客户以 USDC 作为部分加密货币期货交易的抵押品。\n\nCFTC 于周日收到该申请，并将其列入为期 10 天的审查。",
+      "source": "链捕手ChainCatcher",
+      "url": "https://www.chaincatcher.com/article/2311018",
+      "img": "",
+      "time": "2026-12-07 22:44:46"
+    }
+  ],
+  "sections": [
+    {
+      "id": "collect",
+      "key": "collect",
+      "title": "我的收藏",
+      "icon": "ri-star-fill",
+      "type": "general",
+      "fixed": true,
+      "sort": -2,
+      "sublabels": [],
+      "risk": "off"
+    },
+    {
+      "id": "hot",
+      "key": "hot",
+      "title": "热门",
+      "icon": "ri-fire-fill",
+      "type": "blockchain",
+      "fixed": true,
+      "sort": -1,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 207,
+      "key": "207",
+      "title": "DEX",
+      "icon": "ri-swap-box-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 3,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 208,
+      "key": "208",
+      "title": "跨链桥",
+      "icon": "ri-route-line",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 4,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 209,
+      "key": "209",
+      "title": "借贷",
+      "icon": "ri-bank-line",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 5,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 197,
+      "key": "197",
+      "title": "质押",
+      "icon": "ri-shield-star-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 6,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 70,
+      "key": "70",
+      "title": "NFT",
+      "icon": "ri-image-2-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 7,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 72,
+      "key": "72",
+      "title": "DeFi",
+      "icon": "ri-fingerprint-line",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 8,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 196,
+      "key": "196",
+      "title": "领水工具",
+      "icon": "ri-drop-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 9,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 228,
+      "key": "228",
+      "title": "币安 Alpha",
+      "icon": "ri-vip-crown-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 10,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 211,
+      "key": "211",
+      "title": "任务平台",
+      "icon": "ri-task-line",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 11,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 112,
+      "key": "112",
+      "title": "GameFi",
+      "icon": "ri-gamepad-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 12,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 1,
+      "key": "1",
+      "title": "工具",
+      "icon": "ri-tools-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 13,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 9,
+      "key": "9",
+      "title": "浏览器",
+      "icon": "ri-global-line",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 14,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 23,
+      "key": "23",
+      "title": "其它",
+      "icon": "ri-more-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 15,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": 193,
+      "key": "193",
+      "title": "铭文",
+      "icon": "ri-barcode-box-fill",
+      "type": "blockchain",
+      "fixed": false,
+      "sort": 16,
+      "sublabels": [],
+      "risk": "on"
+    },
+    {
+      "id": "ai",
+      "key": "ai",
+      "title": "AI 工具",
+      "icon": "ri-robot-2-fill",
+      "type": "general",
+      "fixed": false,
+      "sort": 2,
+      "sublabels": [
+        "对话",
+        "编程",
+        "搜索",
+        "办公",
+        "图像",
+        "视频"
+      ],
+      "risk": "off"
+    }
+  ],
+  "topPicks": {
+    "207": [
+      "3102"
+    ]
+  },
+  "info": {
+    "admin": {
+      "icon": "ri-settings-4-fill",
+      "text": "CORVOD",
+      "url": "https://t.me/Jackson_Chenyi",
+      "title": "联系我 · 添加网址",
+      "icon_img": "/assets/upload/202612/6736f99196ac.svg"
+    },
+    "logo": "/assets/upload/202612/1cfd73cf3dbd.svg",
+    "title": "CORVOD 导航",
+    "desc": "应用商店 · 发现优质 DApp"
+  }
+}
