@@ -1019,6 +1019,8 @@ span.site_info_group_desc {
     max-width: none;
     margin: 0;
   }
+  /* 手机上隐藏副标题那行说明文字，省空间 */
+  .site_info_group_desc { display: none; }
   .site_info_group .ticker-panel {
     order: 2;
     width: 100%;
