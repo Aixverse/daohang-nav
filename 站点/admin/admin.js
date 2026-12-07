@@ -808,19 +808,24 @@
     var body = m.querySelector('.tp-modal-body');
     if (kind === 'ok') {
       var pushed = !!(d && d.pushed);
+      var deployed = !!(d && d.deployed);
       var noRemote = !!(d && d.pushMsg && d.pushMsg.indexOf('还没接') >= 0);
-      var head = pushed ? '✅ 已发布，并自动上传' : (noRemote ? '✅ 已发布（仅本地）' : '✅ 已发布，但没上传成功');
+      var head = (pushed || deployed) ? '✅ 已发布，线上已更新' : (noRemote ? '✅ 已发布（仅本地）' : '✅ 已发布，但没上传成功');
       if (title) title.textContent = head;
       var mainLine = '改动已写入 <code>data/data.js</code>'
         + (d && d.commit ? '，并提交到本地仓库（<code>' + esc(d.commit) + '</code>）' : '')
         + '。';
       var tail;
-      if (pushed) {
-        tail = '<b style="color:var(--admin-text)">已经推到 GitHub，线上大约 1 分钟后自动更新，不用再做别的。</b>';
+      if (pushed && deployed) {
+        tail = '已推到 GitHub，也传到 Cloudflare 了。<b style="color:var(--admin-text)">约 1 分钟后刷新线上就能看到，不用再做别的。</b>';
+      } else if (deployed && !pushed) {
+        tail = '已传到 Cloudflare，线上约 1 分钟后更新（GitHub 那步没成：' + esc((d && d.pushMsg) || '') + '）';
+      } else if (pushed && !deployed) {
+        tail = '已推到 GitHub，但传到 Cloudflare 没成功：' + esc((d && d.deployMsg) || '') ;
       } else if (noRemote) {
-        tail = '这次只改了本地，<b style="color:var(--admin-text)">没有上传到线上</b>——因为还没把这个文件夹接到 GitHub 仓库。等接好之后，点这一下就会自己上传，不需要再找我。';
+        tail = '这次只改了本地，<b style="color:var(--admin-text)">没有上传到线上</b>——因为还没把这个文件夹接到 GitHub 仓库。';
       } else {
-        tail = '本地已经生效，但上传到线上没成功：' + esc((d && d.pushMsg) || '未知原因');
+        tail = '本地已经生效，但上传到线上没成功：' + esc((d && (d.deployMsg || d.pushMsg)) || '未知原因');
       }
       if (body) body.innerHTML =
         '<p style="margin:0 0 10px">' + mainLine + '</p>'
