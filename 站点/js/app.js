@@ -720,6 +720,51 @@
         '<span class="nav-line"></span></span>';
     }).join('');
     bar.innerHTML = html;
+    updateMbarFade();
+  }
+
+  // 标签条两端渐隐：滑到哪一端，哪一端的渐隐就消失
+  function updateMbarFade() {
+    var bar = $('#mobile-nav-bar');
+    if (!bar) return;
+    var max = bar.scrollWidth - bar.clientWidth;
+    bar.classList.toggle('fade-l', bar.scrollLeft > 4);
+    bar.classList.toggle('fade-r', max > 4 && bar.scrollLeft < max - 4);
+  }
+
+  // 电脑窄窗口：鼠标按住左右拖动；触屏走手机原生滑动
+  function bindMbarDrag(bar) {
+    var down = false, moved = false, startX = 0, startLeft = 0, lastDragEnd = 0;
+    bar.addEventListener('scroll', updateMbarFade, { passive: true });
+    bar.addEventListener('pointerdown', function (e) {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      down = true; moved = false;
+      startX = e.clientX; startLeft = bar.scrollLeft;
+      bar.classList.add('dragging');
+      try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    bar.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      var dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 5) moved = true;
+      if (!moved) return;
+      e.preventDefault();
+      bar.scrollLeft = startLeft - dx;
+    });
+    function end() {
+      if (!down) return;
+      down = false;
+      bar.classList.remove('dragging');
+      if (moved) lastDragEnd = Date.now();
+      moved = false;
+    }
+    bar.addEventListener('pointerup', end);
+    bar.addEventListener('pointercancel', end);
+    // 拖动结束后紧接着的那次 click 不要当成"点了分类"
+    bar.addEventListener('click', function (e) {
+      if (Date.now() - lastDragEnd < 200) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    window.addEventListener('resize', updateMbarFade);
   }
   function highlightMobileNav() {
     $$('#mobile-nav-bar .mnav-item').forEach(function (it) {
@@ -728,6 +773,7 @@
     // 滚动到激活项可见
     var act = $('#mobile-nav-bar .mnav-item.active');
     if (act) act.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    setTimeout(updateMbarFade, 60);
   }
 
   function navItem(key, icon, label) {
@@ -1148,6 +1194,7 @@
 
     // 移动端横向标签条点击
     var mbar = $('#mobile-nav-bar');
+    if (mbar) bindMbarDrag(mbar);
     if (mbar) mbar.addEventListener('click', function (e) {
       var it = e.target.closest('.mnav-item');
       if (!it) return;
