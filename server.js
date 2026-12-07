@@ -129,6 +129,7 @@ function mergeData(base, ov) {
   }
   if (Array.isArray(ov.banners)) out.banners = ov.banners;
   if (Array.isArray(ov.news)) out.news = ov.news;
+  if (Array.isArray(ov.home_sections)) out.home_sections = JSON.parse(JSON.stringify(ov.home_sections));
   if (ov.info) out.info = ov.info;
   if (ov.topPicks) out.topPicks = ov.topPicks;
   return out;
