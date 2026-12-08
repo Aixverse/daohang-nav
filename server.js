@@ -63,8 +63,9 @@ function readBody(req) {
   });
 }
 
-// 备份一个文件（带时间戳，最多保留最近 60 份）
-function backupFile(file, tag) {
+// 备份一个文件（带时间戳，默认最多保留最近 60 份）
+function backupFile(file, tag, maxKeep) {
+  const keep = maxKeep || 60;
   if (!fs.existsSync(file)) return null;
   const base = path.basename(file);
   const dest = path.join(BACKUP_DIR, `${stamp()}_${tag || ''}${base}`);
@@ -73,7 +74,7 @@ function backupFile(file, tag) {
     const list = fs.readdirSync(BACKUP_DIR)
       .filter((f) => f.endsWith(`_${tag || ''}${base}`))
       .sort();
-    while (list.length > 60) {
+    while (list.length > keep) {
       const old = list.shift();
       try { fs.unlinkSync(path.join(BACKUP_DIR, old)); } catch (e) {}
     }
@@ -172,8 +173,9 @@ function publish() {
   const merged = mergeData(base, ov);
 
   ensureDir(DATA_DIR);
-  backupFile(DATA_JS, '发布前_');
-  backupFile(NAV_JSON, '发布前_');
+  // 只留 20 份：资讯每几小时就自动发布一次，60 份纯属囤垃圾
+  backupFile(DATA_JS, '发布前_', 20);
+  // nav_data.json 是 data.js 的美化副本，可由 基线+覆盖层 重建，不再重复备份（省一半空间）
 
   const outJs = '/* 统一可编辑数据(后台发布生成) */\nwindow.NAV_DATA = '
     + JSON.stringify(merged) + ';\n';
