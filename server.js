@@ -14,6 +14,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { execFile, execFileSync } = require('child_process');
+const https = require('https');
 const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 8900;
@@ -189,31 +190,52 @@ function publish() {
     const done = (base) => {
       pushRemote((pr) => {
         deployPages((dr) => {
-          const parts = [base.msg];
-          if (pr.msg) parts.push(pr.msg);
-          if (dr.msg) parts.push(dr.msg);
-          resolve(Object.assign({}, base, {
-            pushed: !!pr.ok,
-            pushMsg: pr.msg || '',
-            deployed: !!dr.ok,
-            deployMsg: dr.msg || '',
-            deployUrl: dr.url || '',
-            msg: parts.join('；'),
-          }));
+          // 上线成功才清历史；清理失败绝不能影响"已上线"这个结论
+          const finish = (cl) => {
+            const parts = [base.msg];
+            if (pr.msg) parts.push(pr.msg);
+            if (dr.msg) parts.push(dr.msg);
+            if (cl && cl.deleted) parts.push(cl.msg);
+            resolve(Object.assign({}, base, {
+              pushed: !!pr.ok,
+              pushMsg: pr.msg || '',
+              deployed: !!dr.ok,
+              deployMsg: dr.msg || '',
+              deployUrl: dr.url || '',
+              deployCleaned: (cl && cl.deleted) || 0,
+              deployHistoryLeft: (cl && cl.remaining) || 0,
+              msg: parts.join('；'),
+            }));
+          };
+          if (!dr.ok) return finish(null);
+          const keep = Number(readDeployCfg().deployKeep) || 15;
+          cleanupDeployments(keep).then(finish).catch(() => finish(null));
         });
       });
     };
     // 只提交站点目录：临时工作状态、备份、回收站一律不入库
     execFile('git', ['add', '--', '站点'], { cwd: ROOT }, (e1) => {
-      if (e1) return done({ ok: true, git: false, msg: '已写入文件，但 git 提交失败：' + e1.message });
-      execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout) => {
-        if (e2) {
-          // git commit 的 stdout 是回调第二个参数 stdout（不是 e2.stdout）
-          const noChange = /nothing to commit|没有要提交|working tree clean/.test(String(stdout || '') + String(e2.stdout || '') + String(e2.stderr || ''));
-          return done({ ok: true, git: !noChange, msg: noChange ? '数据无变化，没有产生新提交' : '已写入，但 git 提交失败' });
+      if (e1) return done({ ok: true, git: false, msg: '已写入文件，但 git 暂存失败：' + e1.message });
+      // 提交前先问 git「暂存区到底有没有东西」，比解析 commit 的报错文字可靠。
+      // 踩过的坑：git 提示语是 "no changes added to commit"，而原来只匹配
+      // "nothing to commit"，结果「数据没变化」被误报成「提交失败」。
+      execFile('git', ['diff', '--cached', '--quiet', '--', '站点'], { cwd: ROOT }, (diffErr) => {
+        if (!diffErr) {
+          return done({ ok: true, git: false, noChange: true, msg: '数据没变化，没有产生新提交' });
         }
-        execFile('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }, (e3, hash) => {
-          done({ ok: true, git: true, commit: String(hash || '').trim(), msg: '已发布并提交' });
+        execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout) => {
+          if (e2) {
+            const all = String(stdout || '') + String(e2.stdout || '') + String(e2.stderr || '');
+            const noChange = /nothing to commit|no changes added|working tree clean|没有要提交|无文件要提交/i.test(all);
+            return done({
+              ok: true, git: !noChange, noChange,
+              msg: noChange ? '数据没变化，没有产生新提交'
+                : ('已写入文件，但 git 提交失败：' + (all.trim().split('\n').pop() || '未知原因')),
+            });
+          }
+          execFile('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }, (e3, hash) => {
+            done({ ok: true, git: true, commit: String(hash || '').trim(), msg: '已发布并提交' });
+          });
         });
       });
     });
@@ -273,6 +295,100 @@ function pushRemote(cb) {
         cb({ ok: true, msg: '已上传到 GitHub' });
       });
   });
+}
+
+// ==================== 清理 Cloudflare 部署历史 ====================
+// Pages 每发布一次就留一条历史。不清理会一直堆（一年两千多条），
+// 后台那个列表越来越长，看着烦也可能拖慢控制台。
+// 策略：每次成功上线后顺手删旧的，只留最近 keep 条。
+// 铁律：index 0（最新那条）永远不删——它是当前正在服务的版本。
+function readCfToken() {
+  const home = process.env.HOME || '';
+  const cands = [
+    path.join(home, 'Library', 'Preferences', '.wrangler', 'config', 'default.toml'),
+    path.join(home, '.wrangler', 'config', 'default.toml'),
+  ];
+  for (const f of cands) {
+    try {
+      const t = fs.readFileSync(f, 'utf8');
+      const m = t.match(/^oauth_token\s*=\s*"([^"]+)"/m);
+      if (m && m[1]) return m[1];
+    } catch (e) {}
+  }
+  return '';
+}
+
+function cfApi(method, urlPath, token) {
+  return new Promise((resolve) => {
+    const req = https.request({
+      hostname: 'api.cloudflare.com',
+      path: '/client/v4' + urlPath,
+      method,
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      timeout: 25000,
+    }, (res) => {
+      let buf = '';
+      res.on('data', (d) => { buf += d; });
+      res.on('end', () => {
+        let j = null;
+        try { j = JSON.parse(buf); } catch (e) {}
+        resolve({ status: res.statusCode, body: j || {}, raw: buf });
+      });
+    });
+    req.on('error', (e) => resolve({ status: 0, body: {}, error: e.message }));
+    req.on('timeout', () => { req.destroy(); resolve({ status: 0, body: {}, error: '请求超时' }); });
+    req.end();
+  });
+}
+
+// 列全部部署记录（每页最多 25，翻页拿全）
+async function listDeployments(token, account, project) {
+  const all = [];
+  for (let page = 1; page <= 6; page++) {
+    const r = await cfApi('GET',
+      `/accounts/${account}/pages/projects/${project}/deployments?page=${page}&per_page=25`, token);
+    const rows = (r.body && r.body.result) || [];
+    if (!rows.length) break;
+    all.push(...rows);
+    const info = (r.body && r.body.result_info) || {};
+    if (page >= (info.total_pages || 1)) break;
+  }
+  return all;
+}
+
+async function cleanupDeployments(keep) {
+  const cfg = readDeployCfg();
+  const token = readCfToken();
+  if (!token) return { ok: false, skipped: true, msg: '读不到 Cloudflare 登录令牌，跳过历史清理' };
+  const project = cfg.pagesProject || 'daohang-nav';
+
+  let account = cfg.accountId || '';
+  if (!account) {
+    const a = await cfApi('GET', '/accounts', token);
+    const first = ((a.body && a.body.result) || [])[0];
+    if (!first) return { ok: false, msg: '查不到 Cloudflare 账号 ID' };
+    account = first.id;
+  }
+
+  const rows = await listDeployments(token, account, project);
+  if (rows.length <= keep) return { ok: true, total: rows.length, deleted: 0, remaining: rows.length };
+
+  // rows 已按时间倒序；第 0 条是正在服务的，绝不动
+  const victims = rows.slice(keep).slice(0, 10); // 单次最多删 10 条：删一条约 1 秒，别把发布拖成 20 秒
+  let deleted = 0;
+  const fails = [];
+  for (const d of victims) {
+    if (!d || !d.id) continue;
+    const r = await cfApi('DELETE', `/accounts/${account}/pages/projects/${project}/deployments/${d.id}`, token);
+    if (r.body && r.body.success) deleted++;
+    else fails.push(d.short_id || d.id);
+  }
+  const left = rows.length - deleted;
+  const msg = deleted
+    ? `已清理 ${deleted} 条旧部署记录，历史保留 ${left} 条`
+    : ('部署历史清理失败' + (fails.length ? '（' + fails.slice(0, 3).join(',') + '）' : ''));
+  console.log('[部署清理] ' + msg);
+  return { ok: deleted > 0, total: rows.length, deleted, remaining: left, msg };
 }
 
 // 直接传文件到 Cloudflare Pages（不依赖 Cloudflare 与 GitHub 的联动）
@@ -420,6 +536,30 @@ const server = http.createServer(async (req, res) => {
     // 手动强制更新资讯（不等过期）
     if (p === '/api/news/refresh' && req.method === 'POST') {
       const r = await autoUpdateNews('后台手动', true);
+      return json(res, 200, r);
+    }
+
+    // 部署历史：查 / 手动清（平时不用管，发布时自动清）
+    if (p === '/api/deployments' && req.method === 'GET') {
+      const cfg = readDeployCfg();
+      const token = readCfToken();
+      if (!token) return json(res, 200, { ok: false, msg: '读不到 Cloudflare 登录令牌' });
+      let account = cfg.accountId || '';
+      if (!account) {
+        const a = await cfApi('GET', '/accounts', token);
+        const first = ((a.body && a.body.result) || [])[0];
+        account = first ? first.id : '';
+      }
+      if (!account) return json(res, 200, { ok: false, msg: '查不到 Cloudflare 账号 ID' });
+      const rows = await listDeployments(token, account, cfg.pagesProject || 'daohang-nav');
+      return json(res, 200, {
+        ok: true, total: rows.length, keep: Number(cfg.deployKeep) || 15,
+        latest: rows[0] ? rows[0].created_on : null,
+      });
+    }
+    if (p === '/api/deployments/cleanup' && req.method === 'POST') {
+      const keep = Number(readDeployCfg().deployKeep) || 15;
+      const r = await cleanupDeployments(keep);
       return json(res, 200, r);
     }
 

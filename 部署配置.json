@@ -1,8 +1,10 @@
 {
-  "_说明": "「一键发布」的动作：push=true 推到 GitHub，deploy=true 传到 Cloudflare Pages。任一步不想跑就改 false。",
+  "_说明": "「一键发布」的动作：push=推到 GitHub，deploy=传到 Cloudflare Pages。deployKeep=Cloudflare 保留最近几条部署历史（多了自动删旧的）。任一项不想跑就改 false。",
   "push": true,
   "branch": "main",
   "user": "Aixverse",
   "pagesProject": "daohang-nav",
-  "deploy": true
+  "deploy": true,
+  "accountId": "f294107ae9d9c170f9bfb2fd99ee9a6b",
+  "deployKeep": 15
 }
