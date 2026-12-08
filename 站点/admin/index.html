@@ -493,5 +493,62 @@
 
   <script src="../data/data.js"></script>
   <script src="./admin.js?v=2026120823"></script>
+  <!-- 后台存活提示：服务停了立刻弹红条，避免白编辑 -->
+  <script>
+  (function () {
+    if (!/^https?:$/.test(location.protocol)) return;
+    var CHECK_MS = 3000, FAIL_LIMIT = 2, fails = 0, banner, badge;
+    var style = document.createElement('style');
+    style.textContent = ''
+      + '#wb-alive-banner{position:fixed;top:0;left:0;right:0;z-index:2147483647;box-sizing:border-box;'
+      + 'display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 18px;'
+      + 'background:linear-gradient(90deg,#b71c1c,#e53935);color:#fff;'
+      + 'font:600 14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;'
+      + 'box-shadow:0 4px 18px rgba(0,0,0,.4);transform:translateY(-110%);transition:transform .3s ease}'
+      + '#wb-alive-banner.show{transform:translateY(0)}'
+      + '#wb-alive-banner em{font-style:normal;background:rgba(255,255,255,.22);padding:1px 9px;border-radius:5px;font-size:16px}'
+      + '#wb-alive-badge{position:fixed;right:14px;bottom:14px;z-index:2147483646;display:flex;align-items:center;gap:7px;'
+      + 'padding:6px 12px;border-radius:999px;background:rgba(20,130,72,.94);color:#fff;'
+      + 'font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;'
+      + 'box-shadow:0 3px 12px rgba(0,0,0,.28);pointer-events:none;opacity:0;transition:opacity .3s}'
+      + '#wb-alive-badge.show{opacity:1}'
+      + '#wb-alive-badge i{width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 7px rgba(255,255,255,.9)}'
+      + '@media(max-width:640px){#wb-alive-banner{font-size:12px;padding:9px 12px}}';
+    document.head.appendChild(style);
+    function ensure() {
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'wb-alive-banner';
+        banner.innerHTML = '<em>!</em><span>后台已停止 — 你现在改的内容不会保存。请先到「总控启动台」启动对应后台，再回来编辑。</span>';
+        (document.body || document.documentElement).appendChild(banner);
+      }
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'wb-alive-badge';
+        badge.innerHTML = '<i></i><span>后台运行中</span>';
+        (document.body || document.documentElement).appendChild(badge);
+      }
+    }
+    function alive() {
+      fails = 0; ensure();
+      banner.classList.remove('show');
+      badge.classList.add('show');
+    }
+    function dead() {
+      ensure();
+      banner.classList.add('show');
+      badge.classList.remove('show');
+    }
+    function check() {
+      var url = location.href.split('#')[0].split('?')[0] + '?__alive=' + Date.now();
+      fetch(url, { cache: 'no-store', method: 'GET' })
+        .then(function () { alive(); })
+        .catch(function () { if (++fails >= FAIL_LIMIT) dead(); });
+    }
+    check();
+    setInterval(check, CHECK_MS);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  })();
+  </script>
 </body>
 </html>
