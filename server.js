@@ -399,6 +399,28 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, r);
     }
 
+    // 资讯状态：几小时前抓的、是否过期
+    if (p === '/api/news/status' && req.method === 'GET') {
+      let d = {};
+      try { d = JSON.parse(fs.readFileSync(NEWS_JSON, 'utf8')); } catch (e) {}
+      const age = newsAgeHours();
+      return json(res, 200, {
+        ok: true,
+        count: (d.news || []).length,
+        fetchedAt: d.fetched_at || null,
+        ageHours: Math.round(age * 10) / 10,
+        isStale: age >= NEWS_MAX_AGE_H,
+        maxAgeHours: NEWS_MAX_AGE_H,
+        busy: newsBusy,
+      });
+    }
+
+    // 手动强制更新资讯（不等过期）
+    if (p === '/api/news/refresh' && req.method === 'POST') {
+      const r = await autoUpdateNews('后台手动', true);
+      return json(res, 200, r);
+    }
+
     // 状态
     if (p === '/api/status' && req.method === 'GET') {
       const ov = loadOverrides();
@@ -415,13 +437,82 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p.startsWith('/api/')) return json(res, 404, { ok: false, error: '未知接口 ' + p });
-
     return serveStatic(req, res, p);
   } catch (err) {
     return json(res, 500, { ok: false, error: String(err && err.message || err) });
   }
 });
 
+// ==================== 资讯自动更新（服务自己干，不靠系统定时） ====================
+// 为什么不用 launchd / cron：那玩意儿要么要系统权限，要么开机才跑。
+// 这套的判断标准很简单——你开着后台，它就顺手把过期资讯更新掉。
+const NEWS_JSON = path.join(ROOT, '构建', 'news_latest.json');
+const NEWS_FETCHER = path.join(ROOT, '构建', 'fetch_news.js');
+const NEWS_LOG = path.join(ROOT, '构建', 'auto_news.log');
+const NEWS_MAX_AGE_H = Number.isFinite(Number(process.env.NEWS_MAX_AGE_H))
+  ? Number(process.env.NEWS_MAX_AGE_H) : 4; // 超过几小时算过期（设 0 = 每次启动都抓）
+
+function newsLog(msg) {
+  const line = '[' + new Date().toLocaleString('zh-CN', { hour12: false }) + '] ' + msg;
+  console.log(line);
+  try { fs.appendFileSync(NEWS_LOG, line + '\n'); } catch (e) {}
+}
+
+function newsAgeHours() {
+  try {
+    const d = JSON.parse(fs.readFileSync(NEWS_JSON, 'utf8'));
+    const t = d && d.fetched_at ? Date.parse(d.fetched_at) : 0;
+    return t ? (Date.now() - t) / 3600000 : 9999;
+  } catch (e) { return 9999; }
+}
+
+function newsFingerprint() {
+  try {
+    return crypto.createHash('md5').update(JSON.stringify(loadOverrides().news || [])).digest('hex');
+  } catch (e) { return 'none'; }
+}
+
+let newsBusy = false;
+async function autoUpdateNews(trigger, force) {
+  if (newsBusy) return { ok: false, busy: true };
+  const age = newsAgeHours();
+  if (!force && age < NEWS_MAX_AGE_H) return { ok: true, skipped: true, ageHours: age };
+
+  newsBusy = true;
+  newsLog('开始更新（' + trigger + '）：上次抓取在 ' + age.toFixed(1) + ' 小时前');
+  try {
+    const before = newsFingerprint();
+    await new Promise((resolve, reject) => {
+      execFile(process.execPath, [NEWS_FETCHER, '--apply'],
+        { cwd: ROOT, timeout: 90000, maxBuffer: 10 * 1024 * 1024 },
+        (e) => (e ? reject(e) : resolve()));
+    });
+    if (before === newsFingerprint()) {
+      newsLog('抓取完成，内容与之前相同，不重复发布');
+      return { ok: true, changed: false };
+    }
+    const r = await publish();
+    newsLog('已发布并上线：' + String((r && r.msg) || ''));
+    return { ok: true, changed: true, result: r };
+  } catch (e) {
+    newsLog('更新失败：' + String((e && e.message) || e));
+    return { ok: false, error: String((e && e.message) || e) };
+  } finally {
+    newsBusy = false;
+  }
+}
+
+// ==================== 命令行模式（给定时任务用） ====================
+// node server.js --publish-only  → 只跑一次「发布」流程，不启动服务、不开浏览器
+if (process.argv.includes('--publish-only')) {
+  publish().then((r) => {
+    console.log(JSON.stringify(r));
+    process.exit(r && r.ok ? 0 : 1);
+  }).catch((e) => {
+    console.error('发布失败:', String((e && e.message) || e));
+    process.exit(1);
+  });
+} else {
 server.listen(PORT, '127.0.0.1', () => {
   console.log('');
   console.log('  ==========================================');
@@ -439,4 +530,12 @@ server.listen(PORT, '127.0.0.1', () => {
     const { exec } = require('child_process');
     exec(`open "http://127.0.0.1:${PORT}/admin/"`, () => {});
   }
+
+  // 资讯自动更新：启动 6 秒后先查一次（过期就抓），之后每 30 分钟查一次
+  // 想临时关掉：启动时加 NO_AUTO_NEWS=1
+  if (!process.env.NO_AUTO_NEWS) {
+    setTimeout(() => autoUpdateNews('服务启动'), 6000);
+    setInterval(() => autoUpdateNews('定时检查'), 30 * 60 * 1000);
+  }
 });
+}

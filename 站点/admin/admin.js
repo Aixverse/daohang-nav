@@ -843,12 +843,12 @@
       toast('没连上后台服务，抓不了资讯');
       return;
     }
-    if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在抓取…'; }
+    if (btn) { btn.disabled = true; btn.textContent = '抓取中…'; }
     if (st) st.textContent = '正在访问链捕手，通常几秒钟…';
     fetch('/api/news/refresh', { method: 'POST' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (btn) { btn.disabled = false; btn.textContent = '📰 立即更新资讯'; }
+        if (btn) { btn.disabled = false; btn.textContent = '⟳ 立即更新资讯'; }
         if (d && d.busy) {
           toast('上一轮还没跑完，稍等再看');
         } else if (d && d.ok && d.changed) {
@@ -862,7 +862,7 @@
         renderNewsStat();
       })
       .catch(function (e) {
-        if (btn) { btn.disabled = false; btn.textContent = '📰 立即更新资讯'; }
+        if (btn) { btn.disabled = false; btn.textContent = '⟳ 立即更新资讯'; }
         toast('更新失败：' + String(e));
       });
   }

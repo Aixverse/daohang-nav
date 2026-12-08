@@ -5,3 +5,5 @@ node_modules/
 数据备份/
 数据/nav_data.json
 .wrangler/
+构建/auto_news.log
+构建/auto_news.launchd.log
