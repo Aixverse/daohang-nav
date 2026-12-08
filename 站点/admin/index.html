@@ -7,7 +7,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="../css/theme.css" />
   <link href="../css/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./admin.css?v=2026120803" />
+  <link rel="stylesheet" href="./admin.css?v=2026120824" />
 </head>
 <body>
   <div class="admin-shell">
@@ -59,6 +59,7 @@
             <div class="stat-card"><div class="stat-num" id="stat-sec">-</div><div class="stat-label">板块数</div></div>
             <div class="stat-card"><div class="stat-num" id="stat-custom">-</div><div class="stat-label">已改动条目</div></div>
             <div class="stat-card"><div class="stat-num" id="stat-chains">-</div><div class="stat-label">网络数</div></div>
+            <div class="stat-card"><div class="stat-num" id="stat-news">-</div><div class="stat-label" id="stat-news-label">最新资讯</div></div>
           </div>
           <div class="panel">
             <div class="panel-title"><i class="ri-information-line"></i>使用说明</div>
@@ -397,7 +398,11 @@
             <div class="panel-body">
               <div class="io-row io-row-hero">
                 <button class="btn btn-primary btn-lg" id="btn-publish">🚀 一键发布</button>
-                <span class="io-tip">点击后自动生成最新 <code>data.js</code> 并触发下载;把下载的 <code>data.js</code> 覆盖到站点 <code>data/</code> 目录并重新上传部署即可上线。</span>
+                <span class="io-tip">点击后自动完成四步：写入 <code>data.js</code> → 提交本地仓库 → 推送到 GitHub → 上传 Cloudflare，约 1 分钟后线上生效，不需要再做别的。</span>
+              </div>
+              <div class="io-row">
+                <button class="btn btn-ghost" id="btn-refresh-news">📰 立即更新资讯</button>
+                <span class="io-tip" id="news-status">资讯状态读取中…</span>
               </div>
               <div class="io-row">
                 <button class="btn btn-primary" id="btn-export-data">导出 data.js(部署用)</button>
@@ -486,6 +491,6 @@
   </div>
 
   <script src="../data/data.js"></script>
-  <script src="./admin.js?v=2026120803"></script>
+  <script src="./admin.js?v=2026120824"></script>
 </body>
 </html>

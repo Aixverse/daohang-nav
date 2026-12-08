@@ -165,6 +165,33 @@
     if (Array.isArray(ov.banners)) editCount += ov.banners.length;
     $('#stat-custom').textContent = editCount;
     $('#stat-chains').textContent = (D.blockchains || []).length;
+    renderNewsStat();
+  }
+
+  // ---------- 资讯新鲜度（只有本地后台有接口，线上静态版会静默跳过） ----------
+  function agoText(hours) {
+    if (!isFinite(hours)) return '未知';
+    if (hours < 1) return Math.max(1, Math.round(hours * 60)) + ' 分钟前';
+    if (hours < 24) return String(Math.round(hours * 10) / 10).replace(/\.0$/, '') + ' 小时前';
+    return Math.floor(hours / 24) + ' 天前';
+  }
+  function renderNewsStat() {
+    var numEl = $('#stat-news');
+    var labEl = $('#stat-news-label');
+    if (numEl) numEl.textContent = (D.news || []).length;
+    if (labEl) labEl.textContent = '最新资讯';
+    if (!window.fetch) return;
+    fetch('/api/news/status').then(function (r) { return r.json(); }).then(function (s) {
+      if (!s || !s.ok) return;
+      var txt = agoText(s.ageHours);
+      if (labEl) labEl.textContent = '资讯 · ' + txt;
+      var st = $('#news-status');
+      if (st) {
+        st.textContent = '当前 ' + s.count + ' 条，最后抓取：' + txt
+          + (s.isStale ? '（已过期，下次自动更新会补上）' : '')
+          + '。后台开着时每 30 分钟自动检查一次，超过 ' + s.maxAgeHours + ' 小时自动抓取并上线。';
+      }
+    }).catch(function () {});
   }
 
   // ---------- 板块管理 ----------
@@ -808,6 +835,37 @@
         openPublishModal('fail', { msg: String(e) });
       });
   }
+  // 立即更新资讯：抓取 → 有变化就自动发布上线
+  function refreshNews() {
+    var btn = $('#btn-refresh-news');
+    var st = $('#news-status');
+    if (!REMOTE_OK) {
+      toast('没连上后台服务，抓不了资讯');
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在抓取…'; }
+    if (st) st.textContent = '正在访问链捕手，通常几秒钟…';
+    fetch('/api/news/refresh', { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (btn) { btn.disabled = false; btn.textContent = '📰 立即更新资讯'; }
+        if (d && d.busy) {
+          toast('上一轮还没跑完，稍等再看');
+        } else if (d && d.ok && d.changed) {
+          toast('资讯已更新并上线，约 1 分钟后生效');
+        } else if (d && d.ok && d.changed === false) {
+          toast('抓到的最新资讯和现在一样，没有变化');
+        } else {
+          if (st) st.textContent = '更新失败：' + String((d && d.error) || '未知原因');
+          toast('更新失败，原因见按钮右边');
+        }
+        renderNewsStat();
+      })
+      .catch(function (e) {
+        if (btn) { btn.disabled = false; btn.textContent = '📰 立即更新资讯'; }
+        toast('更新失败：' + String(e));
+      });
+  }
   function openPublishModal(kind, d) {
     var m = $('#publish-modal');
     if (!m) return;
@@ -1095,6 +1153,7 @@
     $('#btn-export-data').addEventListener('click', exportDataJs);
     $('#btn-export-json').addEventListener('click', exportJson);
     $('#btn-publish').addEventListener('click', publish);
+    $('#btn-refresh-news').addEventListener('click', refreshNews);
     $('#btn-reset').addEventListener('click', resetAll);
     $('#btn-import').addEventListener('click', function () { $('#file-import').click(); });
     $('#file-import').addEventListener('change', function () {
