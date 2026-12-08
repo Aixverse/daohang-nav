@@ -877,9 +877,11 @@
       var noRemote = !!(d && d.pushMsg && d.pushMsg.indexOf('还没接') >= 0);
       var head = (pushed || deployed) ? '✅ 已发布，线上已更新' : (noRemote ? '✅ 已发布（仅本地）' : '✅ 已发布，但没上传成功');
       if (title) title.textContent = head;
-      var mainLine = '改动已写入 <code>data/data.js</code>'
-        + (d && d.commit ? '，并提交到本地仓库（<code>' + esc(d.commit) + '</code>）' : '')
-        + '。';
+      var mainLine = (d && d.noChange)
+        ? '数据没有变化，这次没产生新提交（内容本来就是最新的）。'
+        : ('改动已写入 <code>data/data.js</code>'
+          + (d && d.commit ? '，并提交到本地仓库（<code>' + esc(d.commit) + '</code>）' : '')
+          + '。');
       var tail;
       if (pushed && deployed) {
         tail = '已推到 GitHub，也传到 Cloudflare 了。<b style="color:var(--admin-text)">约 1 分钟后刷新线上就能看到，不用再做别的。</b>';
@@ -892,9 +894,20 @@
       } else {
         tail = '本地已经生效，但上传到线上没成功：' + esc((d && (d.deployMsg || d.pushMsg)) || '未知原因');
       }
+      var cleaned = (d && d.deployCleaned) || 0;
+      var leftNum = (d && d.deployHistoryLeft) || 0;
+      var cleanLine = '';
+      if (cleaned > 0) {
+        cleanLine = '<p style="margin:10px 0 0;color:var(--admin-sub);font-size:13px">'
+          + '顺手清掉了 ' + cleaned + ' 条旧部署记录（Cloudflare 只保留最近 ' + leftNum + ' 条，最新那条永远不动）。</p>';
+      } else if (leftNum > 0) {
+        cleanLine = '<p style="margin:10px 0 0;color:var(--admin-sub);font-size:13px">'
+          + 'Cloudflare 部署历史现有 ' + leftNum + ' 条，没到上限，不用清。</p>';
+      }
       if (body) body.innerHTML =
         '<p style="margin:0 0 10px">' + mainLine + '</p>'
-        + '<p style="margin:0;color:var(--admin-sub);line-height:1.7">' + tail + '</p>';
+        + '<p style="margin:0;color:var(--admin-sub);line-height:1.7">' + tail + '</p>'
+        + cleanLine;
     } else if (kind === 'fail') {
       if (title) title.textContent = '⚠️ 发布没成功';
       if (body) body.innerHTML =
