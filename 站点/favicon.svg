@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Corvod">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#425AEF"/>
-      <stop offset="1" stop-color="#7C3AED"/>
+    <linearGradient id="corvod-mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A29CD3"/>
+      <stop offset="1" stop-color="#E8BFAC"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <path d="M32 12 L40 28 L56 30 L44 42 L48 58 L32 50 L16 58 L20 42 L8 30 L24 28 Z" fill="white"/>
+  <path d="M16 1.6 C17.6 9.4 22.6 14.4 30.4 16 C22.6 17.6 17.6 22.6 16 30.4 C14.4 22.6 9.4 17.6 1.6 16 C9.4 14.4 14.4 9.4 16 1.6 Z" fill="url(#corvod-mark)"/>
 </svg>
