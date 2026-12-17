@@ -18,8 +18,10 @@ const https = require('https');
 const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 8900;
+const HOST = '127.0.0.1';
 const ROOT = __dirname;                    // 我的导航站/
 const SITE = path.join(ROOT, '站点');       // 静态站点根目录
+const ADMIN_DIR = path.join(ROOT, 'admin'); // 管理后台目录（与公网站点隔离）
 const DATA_DIR = path.join(ROOT, '数据');   // 服务端状态（不在站点里，不会被部署出去）
 const BACKUP_DIR = path.join(ROOT, '数据备份');
 const TRASH_DIR = path.join(ROOT, '回收站');
@@ -40,13 +42,35 @@ function stamp() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
 
-function json(res, code, obj) {
+function isAllowedHost(hostHeader) {
+  if (!hostHeader) return true;
+  const h = String(hostHeader).trim().toLowerCase();
+  return h === `127.0.0.1:${PORT}` || h === `localhost:${PORT}` || h === '127.0.0.1' || h === 'localhost';
+}
+
+function isAllowedOrigin(originHeader) {
+  if (!originHeader) return true;
+  const o = String(originHeader).trim().toLowerCase();
+  return o === `http://127.0.0.1:${PORT}` || o === `http://localhost:${PORT}`;
+}
+
+function corsHeaders(req) {
+  const origin = req && req.headers && req.headers.origin;
+  if (origin && isAllowedOrigin(origin)) {
+    return {
+      'Access-Control-Allow-Origin': origin,
+      'Vary': 'Origin',
+    };
+  }
+  return {};
+}
+
+function json(res, code, obj, req) {
   const body = JSON.stringify(obj);
-  res.writeHead(code, {
+  res.writeHead(code, Object.assign({
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
-    'Access-Control-Allow-Origin': '*',
-  });
+  }, corsHeaders(req)));
   res.end(body);
 }
 
@@ -103,11 +127,32 @@ function loadOverrides() {
   }
 }
 
+let writeQueue = Promise.resolve();
+let publishBusy = false;
+
+function enqueueWrite(task) {
+  const run = writeQueue.then(task, task);
+  writeQueue = run.catch(() => {});
+  return run;
+}
+
 function saveOverrides(ov) {
   ensureDir(DATA_DIR);
   ensureDir(BACKUP_DIR);
   backupFile(OVERRIDES_FILE, '改动前_');
   fs.writeFileSync(OVERRIDES_FILE, JSON.stringify(ov, null, 2), 'utf8');
+}
+
+function clearOverridesAfterPublish() {
+  try {
+    ensureDir(DATA_DIR);
+    ensureDir(BACKUP_DIR);
+    backupFile(OVERRIDES_FILE, '发布后清理_', 20);
+    fs.writeFileSync(OVERRIDES_FILE, '{}\n', 'utf8');
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 // 合并规则必须和 admin.js / app.js 的 mergedData 完全一致
@@ -148,7 +193,7 @@ function applySiteMeta(merged) {
   const file = path.join(SITE, 'index.html');
   if (!fs.existsSync(file)) return;
   const info = (merged && merged.info) || {};
-  const title = (info.title || '').trim() || 'Web3 导航';
+  const title = (info.title || '').trim() || 'CORVOD 导航';
   const tabTitle = (typeof info.tab_title === 'string' && info.tab_title.trim()) || (title + ' - DApp 商店');
   const favicon = (typeof info.favicon === 'string' ? info.favicon.trim() : '');
 
@@ -168,78 +213,99 @@ function applySiteMeta(merged) {
   fs.writeFileSync(file, html, 'utf8');
 }
 
-function publish() {
-  const base = loadBaseData();
-  const ov = loadOverrides();
-  const merged = mergeData(base, ov);
+async function publish() {
+  if (publishBusy) {
+    return { ok: false, busy: true, error: '正在发布中，请稍候再试' };
+  }
+  publishBusy = true;
+  try {
+    await writeQueue;
+    const base = loadBaseData();
+    const ov = loadOverrides();
+    const merged = mergeData(base, ov);
 
-  ensureDir(DATA_DIR);
-  // 只留 20 份：资讯每几小时就自动发布一次，60 份纯属囤垃圾
-  backupFile(DATA_JS, '发布前_', 20);
-  // nav_data.json 是 data.js 的美化副本，可由 基线+覆盖层 重建，不再重复备份（省一半空间）
+    ensureDir(DATA_DIR);
+    // 只留 20 份：资讯每几小时就自动发布一次，60 份纯属囤垃圾
+    backupFile(DATA_JS, '发布前_', 20);
 
-  const outJs = '/* 统一可编辑数据(后台发布生成) */\nwindow.NAV_DATA = '
-    + JSON.stringify(merged) + ';\n';
-  fs.writeFileSync(DATA_JS, outJs, 'utf8');
-  fs.writeFileSync(NAV_JSON, JSON.stringify(merged, null, 2), 'utf8');
-  applySiteMeta(merged);
+    const outJs = '/* 统一可编辑数据(后台发布生成) */\nwindow.NAV_DATA = '
+      + JSON.stringify(merged) + ';\n';
+    fs.writeFileSync(DATA_JS, outJs, 'utf8');
+    fs.writeFileSync(NAV_JSON, JSON.stringify(merged, null, 2), 'utf8');
+    applySiteMeta(merged);
 
-  return new Promise((resolve) => {
-    const commitMsg = `发布：${merged.dapps.length} 个网址 / ${merged.sections.length} 个板块 (${stamp()})`;
-    // 收尾：本地提交完再尝试推送，推送失败不影响已发布的内容
-    const done = (base) => {
-      pushRemote((pr) => {
-        deployPages((dr) => {
-          // 上线成功才清历史；清理失败绝不能影响"已上线"这个结论
-          const finish = (cl) => {
-            const parts = [base.msg];
-            if (pr.msg) parts.push(pr.msg);
-            if (dr.msg) parts.push(dr.msg);
-            if (cl && cl.deleted) parts.push(cl.msg);
-            resolve(Object.assign({}, base, {
-              pushed: !!pr.ok,
-              pushMsg: pr.msg || '',
-              deployed: !!dr.ok,
-              deployMsg: dr.msg || '',
-              deployUrl: dr.url || '',
-              deployCleaned: (cl && cl.deleted) || 0,
-              deployHistoryLeft: (cl && cl.remaining) || 0,
-              msg: parts.join('；'),
-            }));
-          };
-          if (!dr.ok) return finish(null);
-          const keep = Number(readDeployCfg().deployKeep) || 15;
-          cleanupDeployments(keep).then(finish).catch(() => finish(null));
-        });
-      });
-    };
-    // 只提交站点目录：临时工作状态、备份、回收站一律不入库
-    execFile('git', ['add', '--', '站点'], { cwd: ROOT }, (e1) => {
-      if (e1) return done({ ok: true, git: false, msg: '已写入文件，但 git 暂存失败：' + e1.message });
-      // 提交前先问 git「暂存区到底有没有东西」，比解析 commit 的报错文字可靠。
-      // 踩过的坑：git 提示语是 "no changes added to commit"，而原来只匹配
-      // "nothing to commit"，结果「数据没变化」被误报成「提交失败」。
-      execFile('git', ['diff', '--cached', '--quiet', '--', '站点'], { cwd: ROOT }, (diffErr) => {
-        if (!diffErr) {
-          return done({ ok: true, git: false, noChange: true, msg: '数据没变化，没有产生新提交' });
+    return await new Promise((resolve) => {
+      const commitMsg = `发布：${merged.dapps.length} 个网址 / ${merged.sections.length} 个板块 (${stamp()})`;
+      const done = (baseRes) => {
+        if (!baseRes.ok) {
+          return resolve(Object.assign({}, baseRes, {
+            pushed: false,
+            pushMsg: '',
+            deployed: false,
+            deployMsg: '',
+            clearedOverrides: false,
+          }));
         }
-        execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout) => {
-          if (e2) {
-            const all = String(stdout || '') + String(e2.stdout || '') + String(e2.stderr || '');
-            const noChange = /nothing to commit|no changes added|working tree clean|没有要提交|无文件要提交/i.test(all);
-            return done({
-              ok: true, git: !noChange, noChange,
-              msg: noChange ? '数据没变化，没有产生新提交'
-                : ('已写入文件，但 git 提交失败：' + (all.trim().split('\n').pop() || '未知原因')),
-            });
+        pushRemote((pr) => {
+          deployPages((dr) => {
+            const finish = (cl) => {
+              const clearedOverrides = clearOverridesAfterPublish();
+              const parts = [baseRes.msg];
+              if (pr.msg) parts.push(pr.msg);
+              if (dr.msg) parts.push(dr.msg);
+              if (cl && cl.deleted) parts.push(cl.msg);
+              resolve(Object.assign({}, baseRes, {
+                pushed: !!pr.ok,
+                pushMsg: pr.msg || '',
+                deployed: !!dr.ok,
+                deployMsg: dr.msg || '',
+                deployUrl: dr.url || '',
+                deployCleaned: (cl && cl.deleted) || 0,
+                deployHistoryLeft: (cl && cl.remaining) || 0,
+                clearedOverrides,
+                msg: parts.join('；'),
+              }));
+            };
+            if (!dr.ok) return finish(null);
+            const keep = Number(readDeployCfg().deployKeep) || 15;
+            cleanupDeployments(keep).then(finish).catch(() => finish(null));
+          });
+        });
+      };
+      // 只提交站点目录：临时工作状态、备份、回收站一律不入库
+      execFile('git', ['add', '--', '站点'], { cwd: ROOT }, (e1) => {
+        if (e1) {
+          return done({
+            ok: false,
+            git: false,
+            error: '已写入文件，但 git 暂存失败：' + e1.message,
+            msg: '已写入文件，但 git 暂存失败：' + e1.message,
+          });
+        }
+        execFile('git', ['diff', '--cached', '--quiet', '--', '站点'], { cwd: ROOT }, (diffErr) => {
+          if (!diffErr) {
+            return done({ ok: true, git: false, noChange: true, msg: '数据没变化，没有产生新提交' });
           }
-          execFile('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }, (e3, hash) => {
-            done({ ok: true, git: true, commit: String(hash || '').trim(), msg: '已发布并提交' });
+          execFile('git', ['commit', '-m', commitMsg], { cwd: ROOT }, (e2, stdout, stderr) => {
+            if (e2) {
+              const all = String(stdout || '') + String(stderr || '') + String(e2.stdout || '') + String(e2.stderr || '');
+              const noChange = /nothing to commit|no changes added|working tree clean|没有要提交|无文件要提交/i.test(all);
+              if (noChange) {
+                return done({ ok: true, git: false, noChange: true, msg: '数据没变化，没有产生新提交' });
+              }
+              const reason = '已写入文件，但 git 提交失败：' + (all.trim().split('\n').pop() || e2.message || '未知原因');
+              return done({ ok: false, git: false, noChange: false, error: reason, msg: reason });
+            }
+            execFile('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }, (e3, hash) => {
+              done({ ok: true, git: true, commit: String(hash || '').trim(), msg: '已发布并提交' });
+            });
           });
         });
       });
     });
-  });
+  } finally {
+    publishBusy = false;
+  }
 }
 
 // ==================== 上传到 GitHub（一键发布的一部分） ====================
@@ -438,16 +504,24 @@ const MIME = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-function serveStatic(req, res, urlPath) {
-  let rel = decodeURIComponent(urlPath.split('?')[0]);
+function serveFromDir(req, res, baseDir, relPath) {
+  let rel = '';
+  try {
+    rel = decodeURIComponent(relPath.split('?')[0]);
+  } catch (e) {
+    res.writeHead(400); res.end('bad request'); return;
+  }
   if (rel === '/' || rel === '') rel = '/index.html';
   if (rel.endsWith('/')) rel += 'index.html';
-  const full = path.join(SITE, path.normalize(rel).replace(/^(\.\.[/\\])+/, ''));
-  if (!full.startsWith(SITE)) { res.writeHead(403); res.end('forbidden'); return; }
+  const resolvedBase = path.resolve(baseDir);
+  const full = path.resolve(resolvedBase, '.' + path.posix.normalize('/' + rel));
+  if (full !== resolvedBase && !full.startsWith(resolvedBase + path.sep)) {
+    res.writeHead(403); res.end('forbidden'); return;
+  }
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end('<h1>404</h1><p>找不到 ' + rel + '</p>');
+      res.end('<h1>404</h1><p>找不到 ' + escapeHtml(rel) + '</p>');
       return;
     }
     const ext = path.extname(full).toLowerCase();
@@ -458,6 +532,18 @@ function serveStatic(req, res, urlPath) {
     });
     fs.createReadStream(full).pipe(res);
   });
+}
+
+function serveStatic(req, res, urlPath) {
+  if (urlPath === '/admin') {
+    res.writeHead(302, { Location: '/admin/' });
+    res.end();
+    return;
+  }
+  if (urlPath.startsWith('/admin/')) {
+    return serveFromDir(req, res, ADMIN_DIR, urlPath.slice('/admin'.length));
+  }
+  return serveFromDir(req, res, SITE, urlPath);
 }
 
 // ==================== 上传 ====================
@@ -477,44 +563,50 @@ function saveUpload(buf, originalName) {
 
 // ==================== 路由 ====================
 const server = http.createServer(async (req, res) => {
+  if (!isAllowedHost(req.headers.host)) {
+    return json(res, 403, { ok: false, error: '禁止非本机 Host 访问' }, req);
+  }
   const u = new URL(req.url, `http://127.0.0.1:${PORT}`);
   const p = u.pathname;
 
+  if (req.headers.origin && !isAllowedOrigin(req.headers.origin)) {
+    return json(res, 403, { ok: false, error: '禁止跨源访问本地后台' }, req);
+  }
+
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
+    res.writeHead(204, Object.assign({
       'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type,X-Filename',
-    });
+    }, corsHeaders(req)));
     return res.end();
   }
 
   try {
     // 后台读取当前改动
     if (p === '/api/overrides' && req.method === 'GET') {
-      return json(res, 200, { ok: true, overrides: loadOverrides() });
+      return json(res, 200, { ok: true, overrides: loadOverrides() }, req);
     }
 
-    // 后台保存改动（每次保存前自动备份）
+    // 后台保存改动（写入队列串行化，每次保存前自动备份）
     if (p === '/api/overrides' && req.method === 'POST') {
       const body = await readBody(req);
       const ov = JSON.parse(body.toString('utf8') || '{}');
-      saveOverrides(ov);
-      return json(res, 200, { ok: true, savedAt: new Date().toISOString() });
+      await enqueueWrite(() => saveOverrides(ov));
+      return json(res, 200, { ok: true, savedAt: new Date().toISOString() }, req);
     }
 
     // 上传图片到本地磁盘
     if (p === '/api/upload' && req.method === 'POST') {
       const body = await readBody(req);
-      if (!body.length) return json(res, 400, { ok: false, error: '空文件' });
+      if (!body.length) return json(res, 400, { ok: false, error: '空文件' }, req);
       const url = saveUpload(body, req.headers['x-filename'] || '');
-      return json(res, 200, { ok: true, url });
+      return json(res, 200, { ok: true, url }, req);
     }
 
     // 真正发布：合并 → 写 data.js → git 提交
     if (p === '/api/publish' && req.method === 'POST') {
       const r = await publish();
-      return json(res, 200, r);
+      return json(res, r && r.busy ? 409 : 200, r, req);
     }
 
     // 资讯状态：几小时前抓的、是否过期
@@ -530,37 +622,37 @@ const server = http.createServer(async (req, res) => {
         isStale: age >= NEWS_MAX_AGE_H,
         maxAgeHours: NEWS_MAX_AGE_H,
         busy: newsBusy,
-      });
+      }, req);
     }
 
     // 手动强制更新资讯（不等过期）
     if (p === '/api/news/refresh' && req.method === 'POST') {
       const r = await autoUpdateNews('后台手动', true);
-      return json(res, 200, r);
+      return json(res, 200, r, req);
     }
 
     // 部署历史：查 / 手动清（平时不用管，发布时自动清）
     if (p === '/api/deployments' && req.method === 'GET') {
       const cfg = readDeployCfg();
       const token = readCfToken();
-      if (!token) return json(res, 200, { ok: false, msg: '读不到 Cloudflare 登录令牌' });
+      if (!token) return json(res, 200, { ok: false, msg: '读不到 Cloudflare 登录令牌' }, req);
       let account = cfg.accountId || '';
       if (!account) {
         const a = await cfApi('GET', '/accounts', token);
         const first = ((a.body && a.body.result) || [])[0];
         account = first ? first.id : '';
       }
-      if (!account) return json(res, 200, { ok: false, msg: '查不到 Cloudflare 账号 ID' });
+      if (!account) return json(res, 200, { ok: false, msg: '查不到 Cloudflare 账号 ID' }, req);
       const rows = await listDeployments(token, account, cfg.pagesProject || 'daohang-nav');
       return json(res, 200, {
         ok: true, total: rows.length, keep: Number(cfg.deployKeep) || 15,
         latest: rows[0] ? rows[0].created_on : null,
-      });
+      }, req);
     }
     if (p === '/api/deployments/cleanup' && req.method === 'POST') {
       const keep = Number(readDeployCfg().deployKeep) || 15;
       const r = await cleanupDeployments(keep);
-      return json(res, 200, r);
+      return json(res, 200, r, req);
     }
 
     // 状态
@@ -575,13 +667,13 @@ const server = http.createServer(async (req, res) => {
         baseDapps: base ? (base.dapps || []).length : 0,
         baseSections: base ? (base.sections || []).length : 0,
         lastPublish: fs.existsSync(DATA_JS) ? fs.statSync(DATA_JS).mtime.toISOString() : null,
-      });
+      }, req);
     }
 
-    if (p.startsWith('/api/')) return json(res, 404, { ok: false, error: '未知接口 ' + p });
+    if (p.startsWith('/api/')) return json(res, 404, { ok: false, error: '未知接口 ' + p }, req);
     return serveStatic(req, res, p);
   } catch (err) {
-    return json(res, 500, { ok: false, error: String(err && err.message || err) });
+    return json(res, 500, { ok: false, error: String(err && err.message || err) }, req);
   }
 });
 
@@ -655,7 +747,7 @@ if (process.argv.includes('--publish-only')) {
     process.exit(1);
   });
 } else {
-server.listen(PORT, '127.0.0.1', () => {
+server.listen(PORT, HOST, () => {
   console.log('');
   console.log('  ==========================================');
   console.log('     Web3 导航站 · 本地后台已启动');

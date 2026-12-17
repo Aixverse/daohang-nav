@@ -1,28 +1,29 @@
-/* ============ 管理后台样式 ============ */
+/* ============ 管理后台样式 (Corvod 品牌视觉统一) ============ */
 :root {
   --admin-side-w: 240px;
-  --admin-bg: #f5f6fa;
-  --admin-panel: #fff;
-  --admin-border: #e3e8f7;
-  --admin-text: #363636;
-  --admin-sub: rgba(60,60,67,0.6);
-  --admin-primary: #425AEF;
-  --admin-hover: #f2f4fb;
+  --admin-bg: #f4f4f5;
+  --admin-panel: #fcfcfd;
+  --admin-border: rgba(22, 21, 28, 0.11);
+  --admin-text: #16151c;
+  --admin-sub: #54525f;
+  --admin-primary: #5a56d6;
+  --admin-hover: #f4f4f6;
 }
 
 html[data-theme="dark"] {
-  --admin-bg: #101219;
-  --admin-panel: #1c1f27;
-  --admin-border: #2e3442;
-  --admin-text: #e6e8ee;
-  --admin-sub: rgba(235,238,245,0.6);
-  --admin-hover: #2a2f3c;
+  --admin-bg: #0e0e13;
+  --admin-panel: #141419;
+  --admin-border: rgba(232, 232, 246, 0.09);
+  --admin-text: #e8e8f6;
+  --admin-sub: #a8a8b6;
+  --admin-primary: #6461f1;
+  --admin-hover: #181820;
 }
 
 * { box-sizing: border-box; }
 body {
   margin: 0;
-  font-family: "SF Pro Display","Helvetica Neue","Arial",sans-serif;
+  font-family: "Avenir Next", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   background: var(--admin-bg);
   color: var(--admin-text);
   font-size: 14px;

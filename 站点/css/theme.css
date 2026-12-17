@@ -1,87 +1,127 @@
 :root {
+  /* Corvod 主站设计 Token（默认暗色） */
+  --bg: #0e0e13;
+  --bg-soft: #111117;
+  --card: #141419;
+  --card-2: #181820;
+  --elevated: #1f1f26;
+  --text: #e8e8f6;
+  --text-2: #a8a8b6;
+  --text-3: #6d6c7b;
+  --line: rgba(232, 232, 246, 0.09);
+  --line-strong: rgba(232, 232, 246, 0.18);
+  --brand: #6461f1;
+  --brand-soft: rgba(100, 97, 241, 0.14);
+  --accent: #e8bfac;
+  --radius: 16px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   --heo-white: #fff;
   --heo-white-op: rgba(255, 255, 255, 0.15);
   --heo-black: #000;
   --heo-black-op: rgba(0, 0, 0, 0.15);
   --heo-none: #00000000;
-  --heo-gray: #999999;
-  --heo-gray-op: #9999992b;
+  --heo-gray: var(--text-3);
+  --heo-gray-op: var(--line);
   --heo-vip: #e5a80d;
-  --heo-main: var(--heo-theme);
-  --heo-main-op: var(--heo-theme-op);
-  --heo-main-op-deep: var(--heo-theme-op-deep);
-  --heo-main-op-light: var(--heo-theme-op-light);
-  --heo-main-none: var(--heo-theme-none);
-  --heo-shadow-theme: 0 8px 12px -3px var(--heo-theme-op);
-  --heo-shadow-blackdeep: 0 2px 16px -3px rgba(0, 0, 0, .15);
-  --heo-shadow-main: 0 8px 12px -3px var(--heo-main-op);
-  --heo-shadow-blue: 0 8px 12px -3px rgba(40, 109, 234, .20);
-  --heo-shadow-white: 0 8px 12px -3px rgba(255, 255, 255, .20);
-  --heo-shadow-black: 0 0 12px 4px rgba(0, 0, 0, .05);
+  --heo-main: var(--brand);
+  --heo-main-op: var(--brand-soft);
+  --heo-main-op-deep: rgba(100, 97, 241, 0.85);
+  --heo-main-op-light: var(--brand-soft);
+  --heo-main-none: rgba(100, 97, 241, 0.01);
+  --heo-shadow-theme: 0 8px 20px -4px rgba(100, 97, 241, 0.28);
+  --heo-shadow-blackdeep: 0 2px 16px -3px rgba(0, 0, 0, .25);
+  --heo-shadow-main: 0 8px 20px -4px rgba(100, 97, 241, 0.24);
+  --heo-shadow-blue: 0 8px 12px -3px rgba(100, 97, 241, .20);
+  --heo-shadow-white: 0 8px 12px -3px rgba(255, 255, 255, .12);
+  --heo-shadow-black: 0 0 12px 4px rgba(0, 0, 0, .08);
   --heo-shadow-yellow: 0px 38px 77px -26px rgba(255, 201, 62, .12);
   --heo-shadow-red: 0 8px 12px -3px #ee7d7936;
   --heo-shadow-green: 0 8px 12px -3px #87ee7936;
-  --heo-logo-color: linear-gradient(215deg, #4584ff 0%, #cf0db9 100%);
+  --heo-logo-color: linear-gradient(215deg, #6461f1 0%, #e8bfac 100%);
   --heo-snackbar-time: 5s;
+
+  --heo-theme: var(--brand);
+  --heo-theme-op: var(--brand-soft);
+  --heo-theme-op-deep: rgba(100, 97, 241, 0.85);
+  --heo-theme-op-light: var(--brand-soft);
+  --heo-theme-none: rgba(100, 97, 241, 0.01);
+  --heo-blue: var(--brand);
+  --heo-red: #f04a63;
+  --heo-pink: #ff7c7c;
+  --heo-green: #57bd6a;
+  --heo-yellow: #e5a80d;
+  --heo-yellow-op: #d99c001a;
+  --heo-orange: #e38100;
+  --heo-purple: var(--brand);
+  --heo-fontcolor: var(--text);
+  --heo-background: var(--bg);
+  --heo-reverse: #fff;
+  --heo-maskbg: rgba(14, 14, 19, 0.65);
+  --heo-maskbgdeep: rgba(14, 14, 19, 0.85);
+  --heo-hovertext: var(--brand);
+  --heo-ahoverbg: var(--elevated);
+  --heo-lighttext: var(--brand);
+  --heo-secondtext: var(--text-2);
+  --heo-scrollbar: rgba(232, 232, 246, 0.22);
+  --heo-card-btn-bg: var(--card-2);
+  --heo-post-blockquote-bg: var(--card-2);
+  --heo-post-tabs-bg: var(--card-2);
+  --heo-secondbg: var(--card-2);
+  --heo-shadow-nav: 0 5px 12px -5px rgba(0, 0, 0, 0.2);
+  --heo-card-bg: var(--card);
+  --heo-card-bg-op: var(--heo-black-op);
+  --heo-card-bg-none: rgba(20, 20, 25, 0);
+  --heo-shadow-lightblack: 0 5px 12px -5px rgba(0, 0, 0, 0.00);
+  --heo-shadow-light2black: 0 5px 12px -5px rgba(0, 0, 0, 0.00);
+  --heo-card-border: var(--line);
+  --heo-shadow-border: 0 8px 24px -8px rgba(0, 0, 0, 0.36);
+  --style-border: 1px solid var(--line);
+  --style-border-always: 1px solid var(--line);
+  --style-border-hover: 1px solid var(--brand);
+  --style-border-hover-always: 1px solid var(--brand);
+  --style-border-dashed: 1px dashed var(--brand-soft);
+  --style-border-forever: 2px solid var(--brand);
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  --bg: #ffffff;
+  --bg-soft: #f4f4f5;
+  --card: #fcfcfd;
+  --card-2: #f4f4f6;
+  --elevated: #eceef2;
+  --text: #16151c;
+  --text-2: #54525f;
+  --text-3: #83818e;
+  --line: rgba(22, 21, 28, 0.11);
+  --line-strong: rgba(22, 21, 28, 0.2);
+  --brand: #5a56d6;
+  --brand-soft: rgba(90, 86, 214, 0.10);
+  --accent: #b9765f;
+  --heo-reverse: #16151c;
+  --heo-maskbg: rgba(22, 21, 28, 0.45);
+  --heo-maskbgdeep: rgba(22, 21, 28, 0.72);
+  --heo-scrollbar: rgba(22, 21, 28, 0.25);
+  --heo-shadow-border: 0 8px 20px -8px rgba(22, 21, 28, 0.08);
+  color-scheme: light;
 }
 
 ::selection {
-  background: var(--heo-fontcolor);
-  color: var(--heo-background);
-}
-
-:root {
-  --heo-theme: #425AEF;
-  --heo-theme-op: #4259ef23;
-  --heo-theme-op-deep: #4259efdd;
-  --heo-theme-op-light: #4259ef0d;
-  --heo-theme-none: #4259ef01;
-  --heo-blue: #425AEF;
-  --heo-red: #f04a63;
-  --heo-pink: #FF7C7C;
-  --heo-green: #57bd6a;
-  --heo-yellow: #936900;
-  --heo-yellow-op: #d99c001a;
-  --heo-orange: #e38100;
-  --heo-purple: #7a60d2;
-  --heo-fontcolor: #363636;
-  --heo-background: #fdfdfe;
-  --heo-reverse: #000;
-  --heo-maskbg: rgba(255, 255, 255, 0.6);
-  --heo-maskbgdeep: rgba(255, 255, 255, 0.85);
-  --heo-hovertext: var(--heo-main);
-  --heo-ahoverbg: #F7F7FA;
-  --heo-lighttext: var(--heo-main);
-  --heo-secondtext: rgba(60, 60, 67, 0.8);
-  --heo-scrollbar: rgba(60, 60, 67, 0.4);
-  --heo-card-btn-bg: #edf0f7;
-  --heo-post-blockquote-bg: #fafcff;
-  --heo-post-tabs-bg: #f2f5f8;
-  --heo-secondbg: #f7f7f9;
-  --heo-shadow-nav: 0 5px 12px -5px rgba(102, 68, 68, 0.05);
-  --heo-card-bg: #fff;
-  --heo-card-bg-op: var(--heo-black-op);
-  --heo-card-bg-none: rgba(255, 255, 255, 0);
-  --heo-shadow-lightblack: 0 5px 12px -5px rgba(102, 68, 68, 0.00);
-  --heo-shadow-light2black: 0 5px 12px -5px rgba(102, 68, 68, 0.00);
-  --heo-card-border: #e3e8f7;
-  --heo-shadow-border: 0 8px 16px -4px #2c2d300c;
-  --style-border: 1px solid var(--heo-card-border);
-  --style-border-always: 1px solid var(--heo-card-border);
-  --style-border-hover: 1px solid var(--heo-main);
-  --style-border-hover-always: 1px solid var(--heo-main);
-  --style-border-dashed: 1px dashed var(--heo-theme-op);
-  --style-border-forever: 2px solid var(--heo-main);
+  background: var(--brand);
+  color: #fff;
 }
 
 body {
-  font-family: "SF Pro Display","SF Pro Icons","Helvetica Neue","Helvetica","Arial",sans-serif;
+  font-family: "Avenir Next", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   font-size: 14px;
-  color: var(--heo-fontcolor);
-  background: var(--heo-background);
+  color: var(--text);
+  background: var(--bg);
   line-height: 1.5;
   margin: 0;
   padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }
 

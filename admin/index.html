@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2" />
-  <title>导航后台</title>
-  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="../css/theme.css" />
-  <link href="../css/remixicon.css" rel="stylesheet" />
-  <link rel="stylesheet" href="./admin.css?v=2026120823" />
+  <title>CORVOD 导航后台</title>
+  <script>
+    (function(){try{var t=localStorage.getItem('web3nav_theme')||'dark';document.documentElement.dataset.theme=(t==='light'?'light':'dark');}catch(e){document.documentElement.dataset.theme='dark';}})();
+  </script>
+  <link rel="icon" href="/assets/upload/202612/6736f99196ac.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/css/theme.css?v=2026121301" />
+  <link href="/css/remixicon.css" rel="stylesheet" />
+  <link rel="stylesheet" href="./admin.css?v=2026121301" />
 </head>
 <body>
   <div class="admin-shell">
@@ -36,7 +39,7 @@
         <a href="#publish" class="nav-link" data-view="publish"><i class="ri-rocket-2-line"></i>导出发布</a>
       </nav>
       <div class="admin-side-foot">
-        <a href="../index.html" target="_blank" class="nav-link"><i class="ri-external-link-line"></i>前台预览</a>
+        <a href="/" target="_blank" rel="noopener noreferrer" class="nav-link"><i class="ri-external-link-line"></i>前台预览</a>
         <button id="theme-toggle" class="nav-link" style="background:none;border:none;cursor:pointer;color:inherit;font-size:inherit;width:100%"><i class="ri-moon-line"></i>深色模式</button>
       </div>
     </aside>
@@ -320,7 +323,7 @@
                   </label>
                   <label class="field full">
                     <span>跳转链接</span>
-                    <input type="text" id="al-url" placeholder="admin/index.html 或 https://..." />
+                    <input type="text" id="al-url" placeholder="/admin/ 或 https://..." />
                   </label>
                   <label class="field full">
                     <span>悬停提示(选填)</span>
@@ -436,8 +439,10 @@
       <button class="tp-modal-close" data-close><i class="ri-close-line"></i></button>
       <div class="tp-modal-header"><h3>🎉 发布成功</h3></div>
       <div class="tp-modal-body">
-        <p style="margin:0 0 12px">已把最新数据写进站点 <code>data/data.js</code>，并自动备份 + 提交到本地版本库。</p>
-        <p style="margin:0;color:var(--admin-sub)">改动已落盘，关浏览器也不会丢。上线只是把 <code>站点/</code> 目录推上去就行（部署另说）。</p>
+        <div id="publish-modal-msg">
+          <p style="margin:0 0 12px">已把最新数据写进站点 <code>data/data.js</code>，并自动备份 + 提交到本地版本库。</p>
+          <p style="margin:0;color:var(--admin-sub)">改动已落盘，关浏览器也不会丢。上线只是把 <code>站点/</code> 目录推上去就行（部署另说）。</p>
+        </div>
         <div class="form-actions" style="margin-top:16px;display:flex;justify-content:flex-end">
           <button type="button" class="btn btn-primary" data-close>知道了</button>
         </div>
@@ -491,8 +496,8 @@
     </div>
   </div>
 
-  <script src="../data/data.js"></script>
-  <script src="./admin.js?v=2026120823"></script>
+  <script src="/data/data.js"></script>
+  <script src="./admin.js?v=2026121301"></script>
   <!-- 后台存活提示：服务停了立刻弹红条，避免白编辑 -->
   <script>
   (function () {

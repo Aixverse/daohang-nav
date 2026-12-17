@@ -44,7 +44,8 @@ const path = require('path');
 
 const ROOT = __dirname;                                  // 构建/
 const SITE = path.join(ROOT, '..', '站点');               // 站点源码
-const DATA = path.join(SITE, 'data');                    // 输出到 站点/data
+const DATA = path.join(SITE, 'data');                    // 输出 data.js 到 站点/data
+const DATA_BACKUP_DIR = path.join(ROOT, '..', '数据');    // nav_data.json 统一输出到 数据/
 
 // 读取抓取快照（放在构建目录里，不进上线包）
 const tpRawPath = path.join(ROOT, 'tp_slim.json');
@@ -351,7 +352,7 @@ try {
 const NAV_DATA = {
   version: 2,
   info: {
-    title: tp.meta && tp.meta.title ? tp.meta.title : 'Web3 导航',
+    title: tp.meta && tp.meta.title ? tp.meta.title : 'CORVOD 导航',
     desc: '去中心化应用商店 · 发现优质 DApp',
   },
   blockchains,
@@ -363,9 +364,11 @@ const NAV_DATA = {
 };
 
 // ---------- 输出 ----------
+fs.mkdirSync(DATA, { recursive: true });
+fs.mkdirSync(DATA_BACKUP_DIR, { recursive: true });
 const outJs = '/* 统一可编辑数据(自动生成,后台改动后重新导出) */\nwindow.NAV_DATA = ' + JSON.stringify(NAV_DATA) + ';\n';
 fs.writeFileSync(path.join(DATA, 'data.js'), outJs);
-fs.writeFileSync(path.join(DATA, 'nav_data.json'), JSON.stringify(NAV_DATA, null, 2));
+fs.writeFileSync(path.join(DATA_BACKUP_DIR, 'nav_data.json'), JSON.stringify(NAV_DATA, null, 2));
 
 console.log('生成完成:');
 console.log('  sections:', sections.length, '个板块');

@@ -1,106 +1,173 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('web3nav_theme') || 'dark';
+        document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+        var l = localStorage.getItem('web3nav_layout') || 'workspace';
+        document.documentElement.dataset.layout = l === 'classic' ? 'classic' : 'workspace';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+        document.documentElement.dataset.layout = 'workspace';
+      }
+    })();
+  </script>
   <meta charset="UTF-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2" />
   <meta name="referrer" content="no-referrer" />
-  <title>CORVOD 导航 - DApp 商店</title>
+  <title>CORVOD 导航</title>
+  <meta name="description" content="CORVOD 导航 — 精选 Web3 DApp、跨链工具与 AI 应用工作台，一站式发现优质去中心化与智能效率工具。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="CORVOD 导航" />
+  <meta property="og:title" content="CORVOD 导航" />
+  <meta property="og:description" content="CORVOD 导航 — 精选 Web3 DApp、跨链工具与 AI 应用工作台，一站式发现优质去中心化与智能效率工具。" />
   <link rel="icon" href="/assets/upload/202612/6736f99196ac.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="css/theme.css?v=2026120725" />
-  <link rel="stylesheet" href="css/app.css?v=2026120803" />
   <link href="css/remixicon.css" rel="stylesheet" />
-  <script src="data/data.js"></script>
+  <link rel="stylesheet" href="css/workspace.css?v=2026121313" />
+  <script src="data/data.js" defer></script>
+  <script src="js/app.js?v=2026121312" defer></script>
+  <script src="js/ticker.js?v=2026121303" defer></script>
 </head>
 <body>
-  <section>
-    <div class="heolink_site">
+  <!-- 背景极简光晕与微网格 -->
+  <div class="cmd-backdrop" aria-hidden="true">
+    <div class="cmd-aurora"></div>
+    <div class="cmd-grid-bg"></div>
+  </div>
 
-      <!-- 移动端顶部导航 -->
-      <div class="nav">
-        <a class="show_nav" onclick="showNav()" href="javascript:void(0)">
-          <i class="ri-menu-line"></i>
-        </a>
-        <a class="nav_site_name" href="#home" id="nav-site-name">Web3 导航</a>
-        <button class="nav-theme-btn" id="theme-toggle-m" title="切换深色/浅色主题"><i class="ri-moon-line"></i></button>
+  <!-- 顶部悬浮玻璃导航栏（彻底取消沉重左侧栏） -->
+  <header class="cmd-topbar">
+    <div class="cmd-topbar-inner">
+      <a class="cmd-brand" href="#home" id="cmd-brand-home">
+        <span class="cmd-brand-logo">
+          <img src="/assets/upload/202612/1cfd73cf3dbd.svg" alt="CORVOD 导航" id="site-logo-img" />
+        </span>
+        <span class="cmd-brand-name" id="nav-site-name">CORVOD 导航</span>
+      </a>
+
+      <!-- 中部纤细单行实时行情胶囊 -->
+      <div class="ticker-panel" id="ticker-bar" aria-label="实时行情"></div>
+
+      <!-- 右侧极简操作区：仅保留布局切换 + 明暗切换 -->
+      <div class="cmd-topbar-actions">
+        <button type="button" id="layout-toggle" class="cmd-icon-btn cmd-layout-btn" title="切换经典侧栏 / 极简工作台布局" aria-label="切换页面布局">
+          <i class="ri-layout-left-line"></i>
+        </button>
+        <button type="button" id="theme-toggle" class="cmd-icon-btn" title="切换深色/浅色主题" aria-label="切换深色或浅色主题">
+          <i class="ri-sun-line"></i>
+        </button>
       </div>
-
-      <!-- 移动端横向导航标签条(TP 式,<768px 显示,水平滚动,吸顶) -->
-      <div class="mobile-nav-wrap" id="mobile-nav-wrap">
-        <div class="mobile-nav-bar" id="mobile-nav-bar"></div>
-      </div>
-
-      <!-- 左侧导航栏 -->
-      <div class="nav_list" id="nav_list">
-        <div class="nav_head">
-          <a class="site_logo" href="#home">
-            <img src="img_logo.jpg" alt="logo" id="site-logo-img" />
-          </a>
-          <button id="nav-collapse" title="收起/展开导航栏"><i class="ri-layout-left-line"></i></button>
-        </div>
-        <div class="left_nav_group" id="left_nav_group"></div>
-        <div class="footer">
-          <div class="footer_icp_group"></div>
-          <div class="footer_console">
-            <button id="theme-toggle" class="footer-theme-btn" title="切换深色/浅色主题"><i class="ri-moon-line"></i></button>
-            <a href="admin/index.html" class="footer-admin" id="footer-admin" target="_blank" rel="noopener" title="管理后台">
-              <i class="ri-settings-4-fill" id="footer-admin-icon"></i><span class="footer-admin-text" id="footer-admin-text">后台管理</span>
-            </a>
-            <a href="javascript:void(0)" class="footer-risk" id="footer-risk" title="风险声明">风险声明</a>
-            <a href="https://github.com/zhheo/halo-theme-heolink" target="_blank" class="theme_info" id="footer-credit" title="Theme based on HeoLink">Based on HeoLink</a>
-          </div>
-        </div>
-      </div>
-
-      <!-- 右侧内容区 -->
-      <div id="web_content">
-        <div class="linkPage">
-          <div class="linkPage_content">
-
-            <!-- 顶部站点信息 -->
-            <div class="site_info_group" id="home">
-              <div class="site_info_text">
-                <h1 class="site_info_group_title" id="site-title">Web3 导航</h1>
-                <span class="site_info_group_desc" id="site-desc">去中心化应用商店 · 发现优质 DApp</span>
-              </div>
-              <img class="site_info_group_back_cover" src="img_cover.jpg" alt="cover" style="display:none" />
-
-              <!-- 右侧行情滚动框（实时币价，数据由 ticker.js 注入） -->
-              <div class="ticker-panel" id="ticker-bar"></div>
-            </div>
-
-            <!-- banner 占位(动态渲染,位于搜索框上方) -->
-            <div id="banner-slot"></div>
-
-            <!-- 搜索框(banner 下方) -->
-            <div class="search-row">
-              <div class="widget_search">
-                <div class="search-engine-icon">
-                  <img src="css/search/corvod.svg" alt="搜索" />
-                </div>
-                <form id="searchForm" method="get">
-                  <input type="text" id="searchInput" name="q" placeholder="搜索 DApp 名称或简介..." />
-                  <button type="submit"><i class="ri-search-2-line"></i></button>
-                </form>
-              </div>
-            </div>
-
-            <!-- 内容根节点(动态渲染) -->
-            <div id="content-root"></div>
-
-            <!-- 手机端风险声明入口(桌面在侧栏底部,这里仅手机显示) -->
-            <div class="page-risk-wrap">
-              <a href="javascript:void(0)" class="page-risk" id="page-risk">风险声明</a>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
     </div>
-  </section>
+  </header>
 
-  <script src="js/app.js?v=2026120803"></script>
-  <script src="js/ticker.js?v=2026120725"></script>
+  <!-- 主工作台容器 -->
+  <main class="cmd-shell" id="web_content">
+
+    <!-- 居中 Editorial Hero + Spotlight 命令搜索台 -->
+    <section class="cmd-hero" id="home">
+      <div class="cmd-hero-inner">
+        <div class="cmd-eyebrow">
+          <span class="cmd-eyebrow-dot"></span>
+          <span>发现优质应用</span>
+        </div>
+        <h1 class="cmd-hero-title" id="site-title">CORVOD 导航</h1>
+        <div class="cmd-hero-subrow">
+          <p class="cmd-hero-desc" id="site-desc">去中心化应用商店 · 发现优质 DApp 与 AI 效率工具</p>
+          <div class="cmd-stats-strip" id="cmd-stats-strip" aria-label="站点收录统计">
+            <span class="cmd-stat-item">已收录 <strong id="stat-apps-count">--</strong> 个优质应用</span>
+          </div>
+        </div>
+        <img class="site_info_group_back_cover" src="img_cover.jpg" alt="" style="display:none" />
+
+        <!-- Spotlight 命令搜索框 -->
+        <div class="cmd-search-wrap">
+          <form class="cmd-search-box" id="searchForm" method="get" role="search">
+            <span class="cmd-search-icon" aria-hidden="true"><i class="ri-search-2-line"></i></span>
+            <input type="text" id="searchInput" name="q" placeholder="搜索 DApp、钱包、跨链桥或 AI 工具..." autocomplete="off" />
+            <kbd class="search-kbd" id="searchKbd" title="按 / 快速聚焦搜索">/</kbd>
+            <button type="button" id="searchClear" class="search-clear" title="清空搜索" aria-label="清空搜索" style="display:none">
+              <i class="ri-close-line"></i>
+            </button>
+            <button type="submit" class="search-submit" aria-label="搜索">
+              <i class="ri-arrow-right-line"></i>
+            </button>
+          </form>
+
+          <!-- 热门快捷搜索词 -->
+          <div class="cmd-quick-tags" id="cmd-quick-tags" aria-label="热门搜索">
+            <span class="cmd-quick-label">热搜</span>
+            <button type="button" class="cmd-qtag" data-q="Uniswap">Uniswap</button>
+            <button type="button" class="cmd-qtag" data-q="OKX">OKX</button>
+            <button type="button" class="cmd-qtag" data-q="ChatGPT">ChatGPT</button>
+            <button type="button" class="cmd-qtag" data-q="Polymarket">Polymarket</button>
+            <button type="button" class="cmd-qtag" data-q="DexScreener">DexScreener</button>
+            <button type="button" class="cmd-qtag" data-q="DeepSeek">DeepSeek</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 吸顶毛玻璃分类胶囊坞（全宽居中，带左右翻页箭头 + 一键展开全部） -->
+    <nav class="cmd-dock-wrap" id="mobile-nav-wrap" aria-label="应用分类">
+      <div class="cmd-dock-inner">
+        <div class="cmd-dock-shell" id="cmd-dock-shell">
+          <div class="cmd-sidebar-head">
+            <span class="cmd-sidebar-label">导航分类</span>
+            <button type="button" id="nav-collapse" class="cmd-sidebar-collapse" title="收起/展开侧边栏" aria-label="收起或展开侧边栏">
+              <i class="ri-menu-fold-line"></i>
+            </button>
+          </div>
+          <button type="button" class="cmd-dock-arrow cmd-dock-prev" id="dock-prev" aria-label="向左滚动分类" style="display:none">
+            <i class="ri-arrow-left-s-line"></i>
+          </button>
+          <div class="cmd-dock-rail" id="left_nav_group"></div>
+          <button type="button" class="cmd-dock-arrow cmd-dock-next" id="dock-next" aria-label="向右查看更多分类" style="display:none">
+            <i class="ri-arrow-right-s-line"></i>
+          </button>
+          <button type="button" class="cmd-dock-more" id="dock-expand" aria-expanded="false" title="展开全部板块">
+            <span id="dock-expand-label">全部</span>
+            <i class="ri-arrow-down-s-line"></i>
+          </button>
+          <!-- 经典侧栏底部：风险声明 + CORVOD / 联系入口 -->
+          <div class="cmd-sidebar-foot">
+            <a href="javascript:void(0)" class="cmd-sfoot-link" id="footer-risk" title="风险声明">
+              <i class="ri-shield-check-line"></i>
+              <span class="cmd-pill-text">风险声明</span>
+            </a>
+            <a href="/admin/" class="cmd-sfoot-link" id="footer-admin" target="_blank" rel="noopener noreferrer" title="管理后台" style="display:none">
+              <i class="ri-settings-4-line" id="footer-admin-icon"></i>
+              <span class="cmd-pill-text" id="footer-admin-text">后台</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 主内容画布 -->
+    <div class="cmd-canvas">
+      <!-- 顶部推广 Banner 槽位（仅热门页展示） -->
+      <div id="banner-slot"></div>
+
+      <!-- 应用卡片 & 资讯渲染区 -->
+      <div id="content-root"></div>
+    </div>
+
+    <!-- 极简页脚 -->
+    <footer class="cmd-footer">
+      <div class="cmd-footer-inner">
+        <a href="javascript:void(0)" class="cmd-footer-link" id="page-risk">风险声明</a>
+        <span class="cmd-footer-sep" id="page-admin-sep" style="display:none">·</span>
+        <a href="/admin/" class="cmd-footer-link cmd-footer-admin" id="page-admin" target="_blank" rel="noopener noreferrer" style="display:none">
+          <i class="ri-settings-4-line" id="page-admin-icon"></i>
+          <span id="page-admin-text">CORVOD</span>
+        </a>
+        <span class="cmd-footer-sep">·</span>
+        <a href="https://github.com/zhheo/halo-theme-heolink" target="_blank" rel="noopener noreferrer" class="cmd-footer-link" id="footer-credit">CORVOD Directory</a>
+      </div>
+    </footer>
+  </main>
 </body>
 </html>

@@ -14,6 +14,13 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function isSafeUrl(u, allowRelative) {
+    var s = String(u || '').trim();
+    if (!s) return true;
+    if (/^https?:\/\//i.test(s)) return true;
+    if (allowRelative && (s.charAt(0) === '/' || /^[a-zA-Z0-9._-]+\//.test(s)) && !/^\/\//.test(s)) return true;
+    return false;
+  }
 
   // ---------- 常量 ----------
   var OVERRIDE_KEY = 'nav_overrides';
@@ -37,19 +44,43 @@
     if (memOverrides) return JSON.parse(JSON.stringify(memOverrides));
     return localStorageOverrides();
   }
+  function pushOverridesNow() {
+    if (!REMOTE_OK) return Promise.resolve(true);
+    return fetch('/api/overrides', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(memOverrides || {}),
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (d && d.ok) {
+        setSaveState('已保存到硬盘');
+        return true;
+      }
+      setSaveState('保存失败：' + ((d && d.error) || '未知'));
+      return false;
+    }).catch(function () {
+      setSaveState('保存失败，检查后台服务');
+      return false;
+    });
+  }
+  function flushOverrides() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      return pushOverridesNow();
+    }
+    return Promise.resolve(true);
+  }
   function saveOverrides(ov) {
     memOverrides = JSON.parse(JSON.stringify(ov));
     try { localStorage.setItem(OVERRIDE_KEY, JSON.stringify(ov)); } catch (e) { }
     if (!REMOTE_OK) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
-      fetch('/api/overrides', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(memOverrides),
-      }).then(function (r) { return r.json(); })
-        .then(function () { setSaveState('已保存到硬盘'); })
-        .catch(function () { setSaveState('保存失败，检查后台服务'); });
+      saveTimer = null;
+      pushOverridesNow();
     }, 200);
     setSaveState('保存中…');
   }
@@ -141,7 +172,7 @@
   }
   function initTheme() {
     var saved = null; try { saved = localStorage.getItem(THEME_KEY); } catch (e) { }
-    applyTheme(saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches);
+    applyTheme(saved ? saved === 'dark' : true);
   }
 
   // ---------- 视图切换 ----------
@@ -203,7 +234,7 @@
   function renderSections() {
     var list = sortSections();
     $('#section-list').innerHTML = list.map(function (s, i) {
-      var isFixed = s.id === 'collect';
+      var isFixed = s.id === 'collect' || s.id === 'hot';
       var typeBadge = s.type === 'blockchain'
         ? '<span class="badge chain">区块链</span>'
         : '<span class="badge ai">非区块链</span>';
@@ -282,6 +313,8 @@
     saveOverrides(ov);
     refresh(); rebuildSectionIndex();
     renderSections();
+    renderSectionFilter();
+    renderFormSections($$('#f-sections input:checked').map(function (c) { return c.value; }));
     closeSectionModal();
     toast('板块已保存');
   }
@@ -412,8 +445,8 @@
     var limit = sec ? 1e9 : 400;
     var shown = list.slice(0, limit);
     $('#dapp-count').textContent = '共 ' + total + ' 个' + (total > limit ? '(显示前 ' + limit + ',请用搜索/筛选缩小范围)' : '');
-    // 置顶名次输入框：只有选了具体板块（非全部/热门）才有明确目标板块
-    var canTop = !!sec && sec !== 'hot';
+    // 置顶名次输入框：只有选了具体板块（非全部/热门/收藏）才有明确目标板块
+    var canTop = !!sec && sec !== 'hot' && sec !== 'collect';
     var picks = canTop ? (getTopPicks()[sec] || []).map(String) : [];
     $('#th-top').style.display = canTop ? '' : 'none';
     $('#dapp-tbody').innerHTML = shown.map(function (d, i) {
@@ -424,7 +457,7 @@
       var risk = d.risk === 'on' ? '<span class="badge warn">风险</span>'
         : d.risk === 'off' ? '<span class="badge">无风险</span>'
         : '<span class="badge">跟随板块</span>';
-      var icon = d.icon || 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(d.url) + '&sz=64';
+      var icon = (d.icon && d.icon.indexOf('google.com/s2/favicons') < 0) ? d.icon : '';
       var rank = picks.indexOf(String(d.id));
       var topCell = canTop
         ? '<td class="t-top"><input type="number" min="1" max="' + MAX_PICKS + '" class="top-rank-input" data-top="' + esc(d.id) + '" placeholder="—" title="填 1~' + MAX_PICKS + ' 置顶，清空取消" value="' + (rank >= 0 ? (rank + 1) : '') + '"/></td>'
@@ -502,6 +535,8 @@
   function submitDapp() {
     var data = collectForm();
     if (!data.title || !data.url) { toast('请填写名称和链接'); return; }
+    if (!isSafeUrl(data.url, false)) { toast('链接必须以 http:// 或 https:// 开头'); return; }
+    if (data.icon && !isSafeUrl(data.icon, true)) { toast('图标地址格式不安全'); return; }
     var id = $('#f-id').value;
     var ov = loadOverrides();
     if (!ov.dapps) ov.dapps = {};
@@ -527,13 +562,34 @@
   function deleteDapp(id) {
     var d = dappById[String(id)];
     if (!confirm('确认删除网址「' + (d ? d.title : id) + '」?')) return;
+    var sid = String(id);
     var ov = loadOverrides();
     if (!ov.dapps) ov.dapps = {};
-    ov.dapps[String(id)] = null; // null 表示从基线删除
+    ov.dapps[sid] = null; // null 表示从基线删除
+    // 级联清理 topPicks
+    var tp = JSON.parse(JSON.stringify(ov.topPicks || D.topPicks || {}));
+    var tpChanged = false;
+    Object.keys(tp).forEach(function (k) {
+      if (Array.isArray(tp[k])) {
+        var next = tp[k].filter(function (x) { return String(x) !== sid; });
+        if (next.length !== tp[k].length) { tp[k] = next; tpChanged = true; }
+      }
+    });
+    if (tpChanged) ov.topPicks = tp;
+    // 级联清理 home_sections
+    var hs = JSON.parse(JSON.stringify(Array.isArray(ov.home_sections) ? ov.home_sections : (D.home_sections || [])));
+    var hsChanged = false;
+    hs.forEach(function (h) {
+      if (Array.isArray(h.dapps)) {
+        var next = h.dapps.filter(function (x) { return String(x.id != null ? x.id : x.hid) !== sid; });
+        if (next.length !== h.dapps.length) { h.dapps = next; hsChanged = true; }
+      }
+    });
+    if (hsChanged) ov.home_sections = hs;
     saveOverrides(ov);
     refresh(); rebuildIndex();
-    renderDapps(); renderSections();
-    toast('已删除');
+    renderDapps(); renderSections(); renderHotGroups();
+    toast('已删除并清理关联引用');
   }
 
   // ---------- Banner ----------
@@ -615,15 +671,18 @@
   function submitBanner() {
     var img = $('#b-img').value.trim();
     if (!img) { toast('请填写图片地址'); return; }
+    if (!isSafeUrl(img, true)) { toast('图片地址格式不安全'); return; }
+    var bUrl = $('#b-url').value.trim();
+    if (bUrl && !isSafeUrl(bUrl, false)) { toast('跳转链接必须以 http:// 或 https:// 开头'); return; }
     var slot = $('#b-slot').value === 'right' ? 'right' : 'left';
     var ov = loadOverrides();
     var bs = (D.banners || []).slice();
     var id = $('#b-id').value;
     if (id) {
       var idx = bs.findIndex(function (x) { return String(x.id) === String(id); });
-      if (idx >= 0) { bs[idx].img = img; bs[idx].url = $('#b-url').value.trim(); bs[idx].slot = slot; }
+      if (idx >= 0) { bs[idx].img = img; bs[idx].url = bUrl; bs[idx].slot = slot; }
     } else {
-      bs.push({ id: 'b' + Date.now(), img: img, url: $('#b-url').value.trim(), slot: slot });
+      bs.push({ id: 'b' + Date.now(), img: img, url: bUrl, slot: slot });
     }
     ov.banners = bs;
     saveOverrides(ov);
@@ -651,12 +710,14 @@
     $('#ft-title').value = info.title || '';
   }
   function submitFooter() {
+    var ftUrl = $('#ft-url').value.trim();
+    if (ftUrl && !isSafeUrl(ftUrl, false)) { toast('页脚链接必须以 http:// 或 https:// 开头'); return; }
     var ov = loadOverrides();
     if (!ov.info) ov.info = {};
     ov.info.footer = {
       icon: $('#ft-icon').value.trim(),
       text: $('#ft-text').value.trim(),
-      url: $('#ft-url').value.trim(),
+      url: ftUrl,
       title: $('#ft-title').value.trim()
     };
     saveOverrides(ov);
@@ -665,7 +726,7 @@
   }
 
   // ---------- 站点信息(Logo / 标题 / 描述 / 浏览器标签) ----------
-  var SITE_DEFAULT = { title: 'Web3 导航', desc: '去中心化应用商店 · 发现优质 DApp' };
+  var SITE_DEFAULT = { title: 'CORVOD 导航', desc: '去中心化应用商店 · 发现优质 DApp' };
   function renderSiteForm() {
     var info = D.info || {};
     $('#si-logo').value = info.logo || '';
@@ -700,7 +761,7 @@
   }
 
   // ---------- 侧栏底部后台入口 ----------
-  var ADMIN_LINK_DEFAULT = { icon: 'ri-settings-4-fill', text: '后台管理', url: 'admin/index.html' };
+  var ADMIN_LINK_DEFAULT = { icon: 'ri-settings-4-fill', text: '后台管理', url: '/admin/' };
   function renderAdminForm() {
     var info = (D.info && D.info.admin) ? D.info.admin : {};
     $('#al-icon').value = info.icon || ADMIN_LINK_DEFAULT.icon;
@@ -710,15 +771,19 @@
     $('#al-icon-img').value = info.icon_img || '';
   }
   function submitAdminLink() {
+    var alUrl = $('#al-url').value.trim() || ADMIN_LINK_DEFAULT.url;
+    if (!isSafeUrl(alUrl, true)) { toast('跳转链接格式不安全'); return; }
+    var alIconImg = $('#al-icon-img').value.trim();
+    if (alIconImg && !isSafeUrl(alIconImg, true)) { toast('图标图片地址格式不安全'); return; }
     var ov = loadOverrides();
     if (!ov.info) ov.info = {};
     var text = $('#al-text').value.trim();
     ov.info.admin = {
       icon: $('#al-icon').value.trim() || ADMIN_LINK_DEFAULT.icon,
       text: text,
-      url: $('#al-url').value.trim() || ADMIN_LINK_DEFAULT.url,
+      url: alUrl,
       title: $('#al-title').value.trim(),
-      icon_img: $('#al-icon-img').value.trim()
+      icon_img: alIconImg
     };
     saveOverrides(ov);
     refresh();
@@ -796,8 +861,10 @@
   }
   function previewRisk() {
     submitRisk(true);
-    window.open('../index.html?risk=1', '_blank');
-    toast('已保存，正在新标签页预览');
+    flushOverrides().then(function () {
+      window.open('/?risk=1', '_blank', 'noopener,noreferrer');
+      toast('已保存，正在新标签页预览');
+    });
   }
 
   // ---------- 导出 ----------
@@ -820,20 +887,32 @@
     }
     var btn = $('#btn-publish');
     if (btn) { btn.disabled = true; btn.textContent = '发布中…'; }
-    fetch('/api/publish', { method: 'POST' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
+    flushOverrides().then(function (savedOk) {
+      if (!savedOk) {
         if (btn) { btn.disabled = false; btn.textContent = '🚀 一键发布'; }
-        if (d && d.ok) {
-          openPublishModal('ok', d);
-        } else {
-          openPublishModal('fail', d);
-        }
-      })
-      .catch(function (e) {
-        if (btn) { btn.disabled = false; btn.textContent = '🚀 一键发布'; }
-        openPublishModal('fail', { msg: String(e) });
-      });
+        openPublishModal('fail', { msg: '发布前保存最新改动失败，请检查本地后台服务' });
+        return;
+      }
+      return fetch('/api/publish', { method: 'POST' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (btn) { btn.disabled = false; btn.textContent = '🚀 一键发布'; }
+          if (d && d.ok) {
+            if (d.clearedOverrides) {
+              BASE = mergedData();
+              memOverrides = {};
+              try { localStorage.removeItem(OVERRIDE_KEY); } catch (e) {}
+              renderAll();
+            }
+            openPublishModal('ok', d);
+          } else {
+            openPublishModal('fail', d);
+          }
+        });
+    }).catch(function (e) {
+      if (btn) { btn.disabled = false; btn.textContent = '🚀 一键发布'; }
+      openPublishModal('fail', { msg: String(e) });
+    });
   }
   // 立即更新资讯：抓取 → 有变化就自动发布上线
   function refreshNews() {
@@ -870,12 +949,12 @@
     var m = $('#publish-modal');
     if (!m) return;
     var title = m.querySelector('.tp-modal-header h3');
-    var body = m.querySelector('.tp-modal-body');
+    var msgBox = m.querySelector('#publish-modal-msg') || m.querySelector('.tp-modal-body');
     if (kind === 'ok') {
       var pushed = !!(d && d.pushed);
       var deployed = !!(d && d.deployed);
       var noRemote = !!(d && d.pushMsg && d.pushMsg.indexOf('还没接') >= 0);
-      var head = (pushed || deployed) ? '✅ 已发布，线上已更新' : (noRemote ? '✅ 已发布（仅本地）' : '✅ 已发布，但没上传成功');
+      var head = (pushed || deployed) ? '✅ 已发布，线上已更新' : (noRemote ? '✅ 已发布（仅本地）' : '⚠️ 本地已写入，但线上同步未完成');
       if (title) title.textContent = head;
       var mainLine = (d && d.noChange)
         ? '数据没有变化，这次没产生新提交（内容本来就是最新的）。'
@@ -888,11 +967,11 @@
       } else if (deployed && !pushed) {
         tail = '已传到 Cloudflare，线上约 1 分钟后更新（GitHub 那步没成：' + esc((d && d.pushMsg) || '') + '）';
       } else if (pushed && !deployed) {
-        tail = '已推到 GitHub，但传到 Cloudflare 没成功：' + esc((d && d.deployMsg) || '') ;
+        tail = '已推到 GitHub，但传到 Cloudflare 没成功：' + esc((d && d.deployMsg) || '');
       } else if (noRemote) {
         tail = '这次只改了本地，<b style="color:var(--admin-text)">没有上传到线上</b>——因为还没把这个文件夹接到 GitHub 仓库。';
       } else {
-        tail = '本地已经生效，但上传到线上没成功：' + esc((d && (d.deployMsg || d.pushMsg)) || '未知原因');
+        tail = '本地已经生效，但上传到线上没成功：' + esc((d && (d.deployMsg || d.pushMsg || d.msg)) || '未知原因');
       }
       var cleaned = (d && d.deployCleaned) || 0;
       var leftNum = (d && d.deployHistoryLeft) || 0;
@@ -904,18 +983,18 @@
         cleanLine = '<p style="margin:10px 0 0;color:var(--admin-sub);font-size:13px">'
           + 'Cloudflare 部署历史现有 ' + leftNum + ' 条，没到上限，不用清。</p>';
       }
-      if (body) body.innerHTML =
+      if (msgBox) msgBox.innerHTML =
         '<p style="margin:0 0 10px">' + mainLine + '</p>'
         + '<p style="margin:0;color:var(--admin-sub);line-height:1.7">' + tail + '</p>'
         + cleanLine;
     } else if (kind === 'fail') {
       if (title) title.textContent = '⚠️ 发布没成功';
-      if (body) body.innerHTML =
-        '<p style="margin:0 0 10px">文件没有写成功，改动还安全地留在后台。</p>'
-        + '<p style="margin:0;color:var(--admin-sub)">原因：' + esc((d && d.error) || (d && d.msg) || '未知') + '</p>';
+      if (msgBox) msgBox.innerHTML =
+        '<p style="margin:0 0 10px">发布过程出现错误，请检查下方原因。</p>'
+        + '<p style="margin:0;color:var(--admin-sub);line-height:1.7">原因：' + esc((d && d.error) || (d && d.msg) || '未知') + '</p>';
     } else {
       if (title) title.textContent = '已导出文件';
-      if (body) body.innerHTML =
+      if (msgBox) msgBox.innerHTML =
         '<p style="margin:0">当前没有连上本地后台服务，已改为下载 <code>data.js</code>。</p>'
         + '<p style="margin:8px 0 0;color:var(--admin-sub)">双击「启动后台.command」后重试，就能真正发布。</p>';
     }
@@ -1108,7 +1187,7 @@
       var inp = e.target.closest('.top-rank-input');
       if (!inp) return;
       var sid = $('#dapp-section-filter').value;
-      if (!sid || sid === 'hot') return;
+      if (!sid || sid === 'hot' || sid === 'collect') return;
       var id = String(inp.dataset.top);
       var raw = String(inp.value || '').trim();
       var all = getTopPicks();
@@ -1399,7 +1478,8 @@
       // 删除分组
       b = e.target.closest('[data-hot-delgroup]');
       if (b) {
-        var dgi = Number(b.dataset.hotdelgroup);
+        var dgi = Number(b.dataset.hotDelgroup != null ? b.dataset.hotDelgroup : b.getAttribute('data-hot-delgroup'));
+        if (!isFinite(dgi) || !list[dgi]) return;
         if (!confirm('删除分组「' + hotGroupLabel(list[dgi], dgi) + '」？')) return;
         list.splice(dgi, 1); setHomeSections(list); refresh(); renderHotGroups(); toast('已删除分组'); return;
       }
