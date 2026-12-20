@@ -404,18 +404,36 @@ html[data-theme="light"] .cmd-grid-bg {
 
 .cmd-hero-title {
   margin: 0;
-  font-size: clamp(2rem, 4.2vw, 2.9rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: clamp(1.85rem, 3.8vw, 2.6rem);
   font-weight: 800;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   line-height: 1.12;
+  color: var(--text);
+}
+.cmd-hero-logo {
+  display: block;
+  height: clamp(36px, 5vw, 54px);
+  width: auto;
+  color: var(--text);
+  flex-shrink: 0;
+}
+.cmd-hero-suffix {
   background: linear-gradient(125deg, var(--text) 35%, #b5b2ff 78%, var(--accent) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-html[data-theme="light"] .cmd-hero-title {
-  background: linear-gradient(125deg, #14141c 40%, #5a56d6 100%);
+html[data-theme="light"] .cmd-hero-title,
+html[data-theme="light"] .cmd-hero-logo {
+  color: #14141c;
+}
+html[data-theme="light"] .cmd-hero-suffix {
+  background: linear-gradient(125deg, #14141c 35%, #6461F1 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

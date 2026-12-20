@@ -1554,9 +1554,10 @@
     var title = (info.title || '').trim() || 'CORVOD 导航';
     var desc = typeof info.desc === 'string' ? info.desc : '去中心化应用商店 · 发现优质 DApp';
 
+    var suffix = title.replace(/^corvod\s*/i, '').trim() || '导航';
     ['#site-title', '#nav-site-name'].forEach(function (sel) {
       var el = $(sel);
-      if (el) el.textContent = title;
+      if (el) el.textContent = suffix;
     });
 
     var descEl = $('#site-desc');
